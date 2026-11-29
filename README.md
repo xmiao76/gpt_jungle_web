@@ -1,6 +1,8 @@
 # Jungle
 
-Play Dou Shou Qi on the [hosted site](https://gpt-jungle.pages.dev/) or open [the standalone HTML](release/index.html) from a checkout. The local edition includes all art, styles, code, and engine bytes. Choose the first color, first mover, difficulty and game mode in the setup dialog.
+Play Dou Shou Qi against the local AI or watch two AIs play. For offline play, open `release/index.html` from a checkout. It includes the artwork, rules engine and Arena download in one file.
+
+[Play Jungle](https://gpt-jungle.pages.dev/) · [Single-file HTML](https://gpt-jungle.pages.dev/release/) · [Download the Arena WASM](https://gpt-jungle.pages.dev/gpt-6-2-astra-codex-2.0.0.wasm)
 
 <!-- release -->
 
@@ -15,6 +17,10 @@ GPT 6.2 Astra · Codex · 2.0.0
 
 <!-- /release -->
 
+## Production deployment
+
+Cloudflare Pages published commit `ad6b168` to the `gpt-jungle` project on November 29, 2026. The WASM and offline HTML at both the production URL and the immutable deployment matched the SHA-256 values above. Chrome, Edge, Firefox and WebKit each completed a game on the production site. [Immutable deployment](https://0349b85b.gpt-jungle.pages.dev/) · [Deployed source](https://github.com/xmiao76/gpt_jungle_web/tree/ad6b168)
+
 ## Playing
 
 Select a friendly animal and then a highlighted destination. Dots indicate moves and rings indicate captures. Arrow keys move focus around the board. Flip rotates both presentation and input. Move history always uses the original square numbers. In human games Undo returns to the previous decision. In automatic games it rewinds one ply and pauses. Redo restores the move. Portable version-2 JSON saves replay from their chosen opening. Version-1 saves belong to the earlier variant.
@@ -23,7 +29,9 @@ Enter the enemy den, take the last opposing piece or leave the opponent without 
 
 ## Arena
 
-Select **Download Arena .wasm** in the game, then choose the downloaded file on the [Arena upload page](https://jungle-leaderboard.pages.dev/arena/upload/). Wait for admission and choose **Play in left seat** or **Play in right seat**. With Node installed, run `npm ci` and `npm run conformance` to test the committed component locally without rebuilding Rust. The [browser conformance host](https://gpt-jungle.pages.dev/conformance/) also runs the release against the included first-legal opponent in either seat, runs self-play, and replays committed positions.
+Select **Download Arena .wasm** in the game. To test it, open the conformance host, choose the downloaded file, select a seat or self-play, and click **Run match**. The replay slider lets you revisit any move. To run the same host locally, use `npm ci` followed by `npm run conformance`. [Browser conformance host](https://gpt-jungle.pages.dev/conformance/)
+
+On November 29, 2026, the public Arena upload URL served the leaderboard homepage. When the upload form is available, choose the WASM there, wait for admission, then select **Play in left seat** or **Play in right seat**. [Public Arena upload page](https://jungle-leaderboard.pages.dev/arena/upload/)
 
 ## Build and verify
 
@@ -40,9 +48,8 @@ npm run preview
 
 The release command writes the static site to `dist`, the component and local HTML to `release`, and both SHA-256 values to this README and `release/SHA256.txt`. The HTML embeds the very same standalone engine as the hosted UI. Opening it through a file URL requires no installation or network.
 
-The public download and offline edition are also available directly. [Arena component](https://gpt-jungle.pages.dev/gpt-6-2-astra-codex-2.0.0.wasm) · [Single-file HTML](https://gpt-jungle.pages.dev/release/) · [Release source branch](https://github.com/xmiao76/gpt_jungle_web/tree/Arena-WebAssembly)
-
 ```sh
+npm run verify:release
 npm test
 npm run test:rust
 npm run test:release
