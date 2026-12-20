@@ -43,6 +43,12 @@ All eight scripted human games finished under independent referee supervision. O
 
 Chrome’s [Hard self-play game](evidence/browser-hard-chrome.json) ended after 118 plies by repetition. Request-to-UI time averaged 964.5 ms and peaked at 973.2 ms. In [human vs Hard](evidence/browser-human-hard-chrome.json), Blue won at ply 78 and the 39 replies averaged 820.3 ms with a maximum of 972.5 ms. A proven result or sole legal move can finish early. Search depth varies with the available CPU.
 
+## Cloudflare and GitHub
+
+On December 20, 2026, Cloudflare Pages deployed [commit 327b30d](https://github.com/xmiao76/gpt_jungle_web/commit/327b30d1f2bd363faa015e6ea0cc23dd0a727d39) to [gpt-jungle](https://gpt-jungle.pages.dev/) and [cbb03cd8](https://cbb03cd8.gpt-jungle.pages.dev/). The release branch is `codex/jungle-2-1`. The production deployment used the Pages production target without changing GitHub’s main branch. Both endpoints served the component with `application/wasm`. The downloaded component and offline HTML matched the committed SHA-256 values at both URLs and GitHub. A clean clone passed verification before dependency installation. Running `npm ci` and `npm run build` there reproduced both hashes. [HTTP checks](evidence/deployment.json)
+
+Chrome, Edge, Firefox and WebKit completed scripted games on the production URL in 84, 84, 76 and 84 plies respectively. All ended by Blue den entry. Chrome also finished in 84 plies on the immutable URL. At both URLs the Chrome test used the downloaded file in the browser host for two fixture wins and a self-play draw. [Production results](evidence/browser-public-chrome-edge-firefox-webkit.json) · [Immutable deployment results](evidence/browser-public-chrome.json)
+
 ## Reproduction
 
 Windows, Node 26.13.1, Rust 1.94.1, wasm-tools 1.263.0, wasm-bindgen-cli 0.2.130 and jco-transpile 0.24.0. TypeScript, ESLint, Rust formatting, Clippy, all 87 Rust tests, 15 Vitest tests and 110 frozen Python tests passed. The commands below follow installation in the README.
@@ -63,4 +69,6 @@ node scripts/browser-release.mjs --target hard --browsers chrome
 node scripts/browser-release.mjs --target human-hard --browsers chrome
 node scripts/browser-release.mjs --target fallback-game --browsers chrome
 npm run benchmark:ai
+node scripts/compare-components.mjs
+npm run test:public
 ```

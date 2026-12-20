@@ -27,9 +27,10 @@ for (const file of files) {
 writeFileSync(
   dir + "/baseline/src/game.rs",
   git("show", ref + ":engine/crates/jungle-entry/src/game.rs")
-    .toString().replace("use jungle_search::{", "use crate::{"),
+    .toString()
+    .replace("use jungle_search::{", "use crate::{"),
 );
-writeFileSync(dir + "/baseline/src/lib.rs", "\npub mod game;\n", {flag:"a"});
+writeFileSync(dir + "/baseline/src/lib.rs", "\npub mod game;\n", { flag: "a" });
 writeFileSync(
   dir + "/baseline/Cargo.toml",
   '[package]\nname="baseline-search"\nversion="2.0.0"\nedition="2024"\n[dependencies]\njungle-core={path="../../../engine/crates/jungle-core"}\nserde={version="1",features=["derive"]}\nthiserror="2"\nserde_json="1"\n',

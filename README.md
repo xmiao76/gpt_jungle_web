@@ -27,6 +27,10 @@ Choose the mode, difficulty, starting color and first mover beside the opening b
 
 Hard scored **81.58%** in 600 games against 2.0.0 across three node budgets, with 462 wins, 55 draws and 83 losses. At 20,000 nodes it scored **76%**. See [the paired comparison](docs/hard-ai-benchmark.md), [release validation](docs/release-validation.md) and [development plan](docs/development-plan.md).
 
+## Deployment
+
+Cloudflare Pages serves [the production game](https://gpt-jungle.pages.dev/) from [release commit 327b30d](https://github.com/xmiao76/gpt_jungle_web/commit/327b30d1f2bd363faa015e6ea0cc23dd0a727d39). A clean Windows checkout produced matching component and offline HTML checksums. Chrome, Edge, Firefox and Playwright WebKit finished games on the public site on December 20, 2026. [Immutable deployment](https://cbb03cd8.gpt-jungle.pages.dev/) · [HTTP and checksum checks](docs/evidence/deployment.json)
+
 ## Playing
 
 Select a friendly animal and then a highlighted destination. Dots indicate moves and rings indicate captures. Arrow keys move focus around the board. Flip rotates both presentation and input. Move history always uses the original square numbers. In human games Undo returns to the previous decision. In automatic games it rewinds one ply and pauses. Redo restores the move. Portable version-2 JSON saves replay from their chosen opening. Version-1 saves belong to the earlier variant.
@@ -63,6 +67,7 @@ npx playwright install chromium firefox webkit chrome msedge
 npm run test:e2e
 npm run test:controls
 npm run benchmark:ai
+node scripts/compare-components.mjs
 wasm-tools component wit release/gpt-6-3-astra-codex-2.1.0.wasm
 npm run deploy
 npm run test:public

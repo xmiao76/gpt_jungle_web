@@ -1,102 +1,82 @@
 [
   {
-    "componentHash": "4cafc7f31b48503660da34fc5c1e62a50605c91249b70067baca091de7378034",
+    "componentHash": "2900bbd556664abdf31b764df5f4e83b8b7e073d16cf215bc80f567949262f72",
     "browser": "chrome",
-    "version": "158.0.8127.38",
+    "version": "159.0.8154.108",
     "target": "hosted",
     "origin": "https://gpt-jungle.pages.dev",
     "forcedFallback": false,
-    "coldLoadMs": 1158,
+    "coldLoadMs": 1534,
     "runtime": "worker",
     "humanGame": {
-      "plies": 76,
+      "plies": 84,
       "reason": "den",
       "winner": "blue"
     },
     "easy": {
-      "moves": 38,
-      "maxMs": 235.46000003814697,
-      "meanMs": 208.59105262003447
+      "moves": 42,
+      "maxMs": 251.70000000018626,
+      "meanMs": 214.86095238092267
     }
   },
   {
     "browser": "chrome",
     "host": "https://gpt-jungle.pages.dev",
-    "hash": "4cafc7f31b48503660da34fc5c1e62a50605c91249b70067baca091de7378034",
-    "title": "GPT-6 · Codex",
+    "hash": "2900bbd556664abdf31b764df5f4e83b8b7e073d16cf215bc80f567949262f72",
+    "title": "GPT 6.3 Astra · Codex",
     "games": [
       {
-        "plies": 139,
+        "plies": 37,
         "reason": "den",
         "winner": "red",
-        "renderedPerSeat": 140
+        "renderedPerSeat": 38
       },
       {
-        "plies": 36,
+        "plies": 38,
         "reason": "den",
         "winner": "blue",
-        "renderedPerSeat": 37
+        "renderedPerSeat": 39
       },
       {
-        "plies": 79,
+        "plies": 44,
         "reason": "repetition",
         "winner": null,
-        "renderedPerSeat": 80
+        "renderedPerSeat": 45
       }
     ],
     "publicDownloads": {
       "contentType": "application/wasm",
-      "offlineHash": "375a68e2a1a761d5cfcb82d07870ec4df0a504b39376404e9a560bda168c3146"
+      "offlineHash": "49f2c4b4cf47df861df9f784835a297b4a736b156cd550aa74df08d96e02ec86"
     }
   },
   {
-    "componentHash": "4cafc7f31b48503660da34fc5c1e62a50605c91249b70067baca091de7378034",
+    "componentHash": "2900bbd556664abdf31b764df5f4e83b8b7e073d16cf215bc80f567949262f72",
     "browser": "edge",
-    "version": "158.0.4370.33",
+    "version": "159.0.4402.72",
     "target": "hosted",
     "origin": "https://gpt-jungle.pages.dev",
     "forcedFallback": false,
-    "coldLoadMs": 3389,
+    "coldLoadMs": 2226,
     "runtime": "worker",
     "humanGame": {
-      "plies": 76,
+      "plies": 84,
       "reason": "den",
       "winner": "blue"
     },
     "easy": {
-      "moves": 38,
-      "maxMs": 236.43500018119812,
-      "meanMs": 208.5913157839524
+      "moves": 42,
+      "maxMs": 248.2949999999255,
+      "meanMs": 214.33678571430832
     }
   },
   {
-    "componentHash": "4cafc7f31b48503660da34fc5c1e62a50605c91249b70067baca091de7378034",
+    "componentHash": "2900bbd556664abdf31b764df5f4e83b8b7e073d16cf215bc80f567949262f72",
     "browser": "firefox",
     "version": "153.0",
     "target": "hosted",
     "origin": "https://gpt-jungle.pages.dev",
     "forcedFallback": false,
-    "coldLoadMs": 1213,
-    "runtime": "worker",
-    "humanGame": {
-      "plies": 89,
-      "reason": "den",
-      "winner": "red"
-    },
-    "easy": {
-      "moves": 44,
-      "maxMs": 246.92000000000007,
-      "meanMs": 223.51227272727283
-    }
-  },
-  {
-    "componentHash": "4cafc7f31b48503660da34fc5c1e62a50605c91249b70067baca091de7378034",
-    "browser": "webkit",
-    "version": "26.5",
-    "target": "hosted",
-    "origin": "https://gpt-jungle.pages.dev",
-    "forcedFallback": false,
-    "coldLoadMs": 1142,
+    "coldLoadMs": 2080,
     "runtime": "worker",
     "humanGame": {
       "plies": 76,
@@ -105,8 +85,28 @@
     },
     "easy": {
       "moves": 38,
-      "maxMs": 266.3000000000011,
-      "meanMs": 232.73578947368438
+      "maxMs": 248.57999999999993,
+      "meanMs": 214.90473684210536
+    }
+  },
+  {
+    "componentHash": "2900bbd556664abdf31b764df5f4e83b8b7e073d16cf215bc80f567949262f72",
+    "browser": "webkit",
+    "version": "26.5",
+    "target": "hosted",
+    "origin": "https://gpt-jungle.pages.dev",
+    "forcedFallback": false,
+    "coldLoadMs": 1644,
+    "runtime": "worker",
+    "humanGame": {
+      "plies": 84,
+      "reason": "den",
+      "winner": "blue"
+    },
+    "easy": {
+      "moves": 42,
+      "maxMs": 371.0799999999999,
+      "meanMs": 249.06666666666646
     }
   }
 ]

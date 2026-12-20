@@ -22,6 +22,10 @@ The final comparison uses a separate range of opening seeds. Each starts from th
 
 Run `npm run benchmark:ai` from a checkout containing the 2.0.0 commit. The default parameters are 300 pairs and opening offset 300. The script compiles the historical strategy in an ignored directory, applies each chosen move with the current rules, checks both node ceilings and writes [all game records](evidence/strength.json). For a short run use `npm run benchmark:ai -- 6 300` and set `JUNGLE_REPORT` to a separate output path. Set `JUNGLE_BASELINE` to `171e08a541f955d8c6ee699d97085220866c32f1` and pass `120 120` for the second trial.
 
+## Distributed binaries
+
+Run `node scripts/compare-components.mjs` after `npm ci` to play the checked-in 2.1.0 and 2.0.0 components against each other with the independent JavaScript referee. Both components render every revision. From the canonical Red opening at seed 20261120 the release won by den entry in all four games. At 20,000 nodes it won in 53 plies as Red and 100 as Blue. At 100,000 nodes it won in 141 plies as Red and 78 as Blue. The small sample confirms play from the standard opening, separately from the randomized comparison. [Binary hashes and moves](evidence/component-games.json)
+
 ## Public Arena
 
 On December 20, 2026 the release scored 1½–½ against DeepSeek v4.1 Flash · DeepSeek Harness v2.0.0 on Hard at 20,000 nodes per move. It won by den entry as Red and drew by repetition as Blue. The Arena updated its initial 1000 Elo to 1019. This one official pair is an integration result. The confidence intervals above refer to the much larger 2.0.0 comparison. [Official replays](evidence/arena/)
