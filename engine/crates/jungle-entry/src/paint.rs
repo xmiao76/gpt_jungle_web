@@ -1,138 +1,102 @@
 #![cfg(feature = "arena")]
 use crate::Snapshot;
-use font8x8::{BASIC_FONTS, UnicodeFonts};
-use jungle_core::{RED_DEN, Side, Terrain, terrain_at, trap_owner};
+use jungle_core::{BLUE_DEN, BLUE_TRAPS, RED_DEN, RED_TRAPS, Side};
+
 const WIDTH: usize = 448;
-const HEIGHT: usize = 576;
-const ATLAS: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/atlas.rgba"));
-const NAMES: [&str; 8] = [
-    "Rat", "Cat", "Dog", "Wolf", "Leopard", "Tiger", "Lion", "Elephant",
-];
+const BOARD: usize = WIDTH * 576 * 4;
+const TILE: usize = 64 * 64 * 4;
+const BANNER: usize = 320 * 72 * 4;
+const ATLAS: &[u8; BOARD + 20 * TILE + 3 * BANNER] =
+    include_bytes!(concat!(env!("OUT_DIR"), "/atlas.rgba"));
+
 struct Canvas(Vec<u8>);
 impl Canvas {
-    fn rect(&mut self, x: usize, y: usize, w: usize, h: usize, color: [u8; 3]) {
-        for row in y..(y + h).min(HEIGHT) {
-            for col in x..(x + w).min(WIDTH) {
-                let p = 4 * (row * WIDTH + col);
-                self.0[p..p + 3].copy_from_slice(&color);
-                self.0[p + 3] = 255;
-            }
-        }
-    }
-    fn image(&mut self, id: usize, x: usize, y: usize) {
-        let (start, n) = if id < 6 {
-            (id * 64 * 64 * 4, 64)
-        } else {
-            (6 * 64 * 64 * 4 + (id - 6) * 50 * 50 * 4, 50)
-        };
-        for row in 0..n {
-            for col in 0..n {
-                let a = start + 4 * (row * n + col);
-                let p = 4 * ((y + row) * WIDTH + x + col);
-                let alpha = u32::from(ATLAS[a + 3]);
-                for c in 0..3 {
-                    self.0[p + c] = ((u32::from(ATLAS[a + c]) * alpha
-                        + u32::from(self.0[p + c]) * (255 - alpha)
-                        + 127)
-                        / 255) as u8;
+    fn image(&mut self, src: &[u8], width: usize, x: usize, y: usize) {
+        for (row, pixels) in src.chunks_exact(4 * width).enumerate() {
+            let start = 4 * ((y + row) * WIDTH + x);
+            for (source, dest) in pixels
+                .chunks_exact(4)
+                .zip(self.0[start..].chunks_exact_mut(4))
+            {
+                let alpha = u32::from(source[3]);
+                if alpha == 0 {
+                    continue;
                 }
-                self.0[p + 3] = 255;
+                for c in 0..3 {
+                    dest[c] =
+                        ((u32::from(source[c]) * alpha + u32::from(dest[c]) * (255 - alpha) + 127)
+                            / 255) as u8;
+                }
             }
         }
     }
-    fn label(&mut self, s: &str, cx: usize, y: usize, color: [u8; 3], scale: usize) {
-        let w = s.len() * 7 * scale;
-        let mut x = cx.saturating_sub(w / 2);
-        for ch in s.chars() {
-            if let Some(glyph) = BASIC_FONTS.get(ch) {
-                for (dy, byte) in glyph.iter().enumerate() {
-                    for dx in 0..7 {
-                        if byte & (1 << dx) != 0 {
-                            self.rect(x + dx * scale, y + dy * scale, scale, scale, color);
-                        }
+
+    fn tile(&mut self, id: usize, (x, y): (usize, usize)) {
+        let start = BOARD + id * TILE;
+        self.image(&ATLAS[start..start + TILE], 64, x, y);
+    }
+
+    fn mark(&mut self, (x, y): (usize, usize)) {
+        for v in 0..64 {
+            for u in 0..64 {
+                let edge = u.min(63 - u).min(v).min(63 - v);
+                let p = ((v + y) * WIDTH + x + u) * 4;
+                let px = &mut self.0[p..p + 3];
+                if edge == 0 || edge == 4 {
+                    px.copy_from_slice(&[163, 97, 16])
+                } else if edge < 4 {
+                    px.copy_from_slice(&[255, 245, 124])
+                } else {
+                    for (c, to) in px.iter_mut().zip([255, 210, 40]) {
+                        *c = ((u16::from(*c) * 2 + to) / 3) as u8;
                     }
                 }
             }
-            x += 7 * scale;
         }
-    }
-    fn piece(&mut self, code: u8, x: usize, y: usize) {
-        if !(1..=16).contains(&code) {
-            return;
-        }
-        self.image(5 + usize::from(code), x + 7, y + 1);
-        let name = NAMES[usize::from((code - 1) % 8)];
-        let w = name.len() * 7 + 6;
-        let accent = if code <= 8 {
-            [98, 173, 255]
-        } else {
-            [255, 139, 119]
-        };
-        self.rect(x + 32 - w / 2, y + 49, w, 13, [24, 36, 30]);
-        self.rect(x + 32 - w / 2, y + 61, w, 1, accent);
-        self.label(name, x + 32, y + 52, [255, 245, 218], 1);
     }
 }
 pub fn frame(s: &Snapshot, flipped: bool, progress: u16, fixture: bool) -> Vec<u8> {
-    let mut c = Canvas(vec![255; WIDTH * HEIGHT * 4]);
+    let mut c = Canvas(ATLAS[..BOARD].to_vec());
     let coords = |i: usize| {
         let d = if flipped { 62 - i } else { i };
         ((d % 7) * 64, (d / 7) * 64)
     };
-    let last = s.history.last().filter(|m| m.src < 63 && m.dst < 63);
-    for i in 0..63 {
-        let (x, y) = coords(i);
-        let sq = i as u8;
-        let tile = match terrain_at(sq) {
-            Terrain::Land => 0,
-            Terrain::Water => 1,
-            Terrain::Trap => {
-                if trap_owner(sq) == Some(Side::Blue) {
-                    2
-                } else {
-                    3
-                }
-            }
-            Terrain::Den => {
-                if sq == RED_DEN {
-                    5
-                } else {
-                    4
-                }
-            }
-        };
-        c.rect(
-            x,
-            y,
-            64,
-            64,
-            if fixture { [41, 55, 81] } else { [31, 60, 43] },
-        );
-        c.image(tile, x, y);
-        c.rect(x, y, 64, 1, [93, 75, 44]);
-        c.rect(x, y, 1, 64, [93, 75, 44]);
-        if last.is_some_and(|m| m.src == sq || m.dst == sq) {
-            let gold = [246, 215, 131];
-            c.rect(x + 2, y + 2, 60, 2, gold);
-            c.rect(x + 2, y + 60, 60, 2, gold);
-            c.rect(x + 2, y + 2, 2, 60, gold);
-            c.rect(x + 60, y + 2, 2, 60, gold);
+    for (id, traps) in [BLUE_TRAPS, RED_TRAPS].iter().enumerate() {
+        for &sq in traps {
+            c.tile(id, coords(sq as usize))
         }
     }
+    c.tile(2, coords(BLUE_DEN as usize));
+    c.tile(3, coords(RED_DEN as usize));
+
+    let last = s.history.last().filter(|m| m.src < 63 && m.dst < 63);
+    if let Some(m) = last {
+        c.mark(coords(usize::from(m.src)));
+        c.mark(coords(usize::from(m.dst)));
+    }
+    let mut moving = None;
     for (i, &code) in s.board.iter().take(63).enumerate() {
-        if code != 0 {
-            let (mut x, mut y) = coords(i);
-            if let Some(m) = last
-                && usize::from(m.dst) == i
-                && progress < 1000
-            {
-                let (ox, oy) = coords(usize::from(m.src));
-                let t = f32::from(progress) / 1000.0;
-                x = (ox as f32 + (x as f32 - ox as f32) * t).round() as usize;
-                y = (oy as f32 + (y as f32 - oy as f32) * t).round() as usize;
-            }
-            c.piece(code, x, y);
+        if !(1..=16).contains(&code) {
+            continue;
         }
+        let tile = 3 + usize::from(code);
+        let (x, y) = coords(i);
+        if let Some(m) = last
+            && usize::from(m.dst) == i
+            && progress < 1000
+        {
+            let (ox, oy) = coords(usize::from(m.src));
+            let t = f32::from(progress) / 1000.;
+            let t = t * t * (3. - 2. * t);
+            let blend =
+                |a: usize, b: usize| (a as f32 + (b as f32 - a as f32) * t).round() as usize;
+            moving = Some((tile, (blend(ox, x), blend(oy, y))));
+        } else {
+            c.tile(tile, (x, y));
+        }
+    }
+    if let Some((tile, pos)) = moving {
+        c.tile(tile, pos);
     }
     if fixture {
         for px in c.0.chunks_exact_mut(4) {
@@ -143,20 +107,9 @@ pub fn frame(s: &Snapshot, flipped: bool, progress: u16, fixture: bool) -> Vec<u
         }
     }
     if s.status != "playing" {
-        c.rect(50, 255, 348, 66, [20, 43, 37]);
-        c.rect(50, 255, 348, 3, [224, 190, 116]);
-        c.label(
-            match s.winner {
-                Some(Side::Red) => "Red wins",
-                Some(Side::Blue) => "Blue wins",
-                None => "Draw",
-            },
-            224,
-            267,
-            [255, 235, 179],
-            2,
-        );
-        c.label(&s.reason, 224, 296, [225, 237, 219], 1);
+        let id = s.winner.map_or(2, Side::index);
+        let start = BOARD + 20 * TILE + id * BANNER;
+        c.image(&ATLAS[start..start + BANNER], 320, 64, 252);
     }
     c.0
 }

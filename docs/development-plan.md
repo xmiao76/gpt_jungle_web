@@ -1,8 +1,8 @@
-# Jungle 2.0.0 development plan
+# Jungle 2.1 development plan
 
-1. Freeze the profile bytes, WIT and portable fixtures from the brief. Change Red’s canonical starting position, draw adjudication and trap precedence. Check move generation and undo against the fixtures.
-2. Share Rust rules, evaluation and search between the browser engine and the clock-free entrant. Bound the former from the UI request and the latter by counted visits. Measure against the pre-refactor search with colors exchanged.
-3. Update the React game, setup, history, accessibility, saved-game replay and audio. Use the licensed animal counters on both boards, with a synchronous Rust renderer for Arena frames.
-4. Build the component, hosted site and self-contained HTML together. Generate identity and release names from the same constants. Verify both SHA-256 values and the offline download.
-5. Run an independent browser referee against the exact release bytes. Exercise both seats, self-play, flipped frames, direct replay seeks, terminal states, worker fallback and complete standalone games.
-6. Commit the release files, deploy to the existing Cloudflare Pages project and verify the public download. Attempt public Arena admission when the upload interface is available. Record results and actual browser coverage with the release.
+1. Preserve the v2 profile, opening fixtures, saved games and Arena WIT. Pin the prior 2.0.0 engine at commit `01bd669` for comparison.
+2. Evaluate den guards, live rat and elephant interactions, river mobility and coordinated attacks. Resolve threats at the search horizon, then test selective search against the first candidate. Choose the stronger candidate on paired openings.
+3. Replace the initial overlay with a visible board and direct choices. Give every piece a portrait, name, rank and side. Share pre-rendered art between the browser and the component.
+4. Test new positions, rule and move parity, cancellations, save and replay handling, full games, timing and the two orientations. Review desktop, phone and component screenshots.
+5. Evaluate the final engine on a separate sample of 300 color-swapped opening pairs. Publish the raw records, intervals and commands.
+6. Package the component, static game and offline HTML in one build. Check both hashes. Commit the outputs together on the release branch. Verify Cloudflare Pages, the independent browser referee and the public Arena, including a replay seek.

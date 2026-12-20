@@ -183,6 +183,38 @@ for (const budget of [1000, 5000, 20000, 100000, 500000]) {
 }
 assert(times.nodes20000 < 1000);
 assert(times.nodes500000 < 5000);
+// Reproduce every published 2.1 move against the independent referee. A
+// future release still checks the recorded positions, but has a new hash
+// and may legitimately choose different moves.
+let verifiedChoices = 0;
+for (const name of ["deepseek-1", "deepseek-2", "self-1", "self-2"]) {
+  const game = json("docs/evidence/arena/" + name + ".json");
+  const { firstSide, seed, difficulty, nodeBudget } = game.settings;
+  const referee = new Referee(opening(firstSide));
+  const players = {};
+  for (const [key, player] of Object.entries(game.seats)) {
+    if (player.sha256 === c.hash) {
+      players[key] = await seat(c);
+      players[key].init({ seat: player.side, seed, difficulty });
+    }
+  }
+  for (const ply of game.plies) {
+    const s = referee.state;
+    assert.equal(s.toPlay, ply.side);
+    const list = legal(s);
+    assert.deepEqual(list[ply.index], ply.move);
+    if (players[ply.seat]) {
+      assert.equal(players[ply.seat].move(wire(s), list, nodeBudget), ply.index);
+      verifiedChoices++;
+    }
+    assert.equal(referee.apply(ply.move).noCapturePlies, ply.noCapturePlies);
+  }
+  const end = referee.state;
+  assert.equal(end.rev, game.result.endRev);
+  assert.equal(end.reason, game.result.reason);
+  assert.equal(end.winner, game.result.winner);
+  assert.deepEqual(JSON.parse(JSON.stringify(wire(end).board)), game.final.board);
+}
 mkdirSync("docs/evidence", { recursive: true });
 writeFileSync(
   "docs/evidence/admission.json",
@@ -191,6 +223,7 @@ writeFileSync(
       hash: c.hash,
       bytes: release.length,
       info,
+      verifiedChoices,
       times,
       portableCases: json("rules/legal-cases.json").length,
       frameHashes: [sha(f), sha(flipped)],

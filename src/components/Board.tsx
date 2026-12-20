@@ -8,7 +8,12 @@ import {
   rowOf,
 } from "../game/orientation";
 import { terrainAt, terrainLabel } from "../game/terrain";
-import { PIECE_NAMES, type LegalTarget, type PieceData } from "../game/types";
+import {
+  PIECE_NAMES,
+  PIECE_RANKS,
+  type LegalTarget,
+  type PieceData,
+} from "../game/types";
 
 interface BoardProps {
   snapshot: {
@@ -65,6 +70,8 @@ export function Board({
 
   return (
     <div className="board-frame" style={frameStyle}>
+      <i className="inlay top" aria-hidden="true" />
+      <i className="inlay bottom" aria-hidden="true" />
       <div
         className={`board${disabled ? " board--disabled" : ""}`}
         role="grid"
@@ -95,7 +102,9 @@ export function Board({
             const label = [
               coordinateOf(canonicalIndex),
               terrainLabel(terrain),
-              piece ? `${piece.side} ${PIECE_NAMES[piece.kind]}` : "empty",
+              piece
+                ? `${piece.side} ${PIECE_NAMES[piece.kind]}, rank ${PIECE_RANKS[piece.kind]}`
+                : "empty",
               target ? (target.capture ? "legal capture" : "legal move") : "",
             ]
               .filter(Boolean)
@@ -112,14 +121,13 @@ export function Board({
                 aria-selected={selected === canonicalIndex}
                 disabled={disabled}
                 onClick={() => onSquare(canonicalIndex)}
-                style={{ backgroundImage: `url(${terrainAsset(terrain)})` }}
-              >
-                {terrain !== "land" ? (
-                  <span className="terrain-caption">
-                    {terrainLabel(terrain)}
-                  </span>
-                ) : null}
-              </button>
+                title={label}
+                style={
+                  terrainAsset(terrain)
+                    ? { backgroundImage: `url(${terrainAsset(terrain)})` }
+                    : undefined
+                }
+              />
             );
           })}
         </div>
@@ -153,7 +161,7 @@ export function Board({
             } as CSSProperties;
             return (
               <div
-                className={`piece piece--${piece.side}`}
+                className={`piece piece--${piece.side}${selected === canonicalIndex ? " lifted" : ""}${lastDestination === canonicalIndex ? " moved" : ""}`}
                 style={style}
                 key={`${piece.side}-${piece.kind}`}
                 data-piece={`${piece.side}-${piece.kind.toLowerCase()}`}
@@ -164,7 +172,9 @@ export function Board({
                   alt={`${piece.side === "blue" ? "Blue" : "Red"} ${PIECE_NAMES[piece.kind]} at ${coordinateOf(canonicalIndex)}`}
                   draggable={false}
                 />
-                <span>{PIECE_NAMES[piece.kind]}</span>
+                <span className="visually-hidden">
+                  {PIECE_NAMES[piece.kind]}
+                </span>
               </div>
             );
           })}
@@ -202,10 +212,6 @@ export function Board({
             );
           })}
         </div>
-      </div>
-      <div className="board-orientation" aria-hidden="true">
-        <span>{flipped ? "Red side" : "Blue side"}</span>
-        <span>{flipped ? "Blue side" : "Red side"}</span>
       </div>
     </div>
   );

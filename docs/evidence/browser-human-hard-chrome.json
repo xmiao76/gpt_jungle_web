@@ -1,22 +1,22 @@
 [
   {
-    "componentHash": "4cafc7f31b48503660da34fc5c1e62a50605c91249b70067baca091de7378034",
+    "componentHash": "2900bbd556664abdf31b764df5f4e83b8b7e073d16cf215bc80f567949262f72",
     "browser": "chrome",
-    "version": "158.0.8127.38",
+    "version": "159.0.8154.108",
     "target": "hosted",
-    "origin": "http://127.0.0.1:63703",
+    "origin": "http://127.0.0.1:51361",
     "forcedFallback": false,
-    "coldLoadMs": 428,
+    "coldLoadMs": 1081,
     "runtime": "worker",
     "humanGame": {
-      "plies": 94,
+      "plies": 78,
       "reason": "den",
       "winner": "blue"
     },
     "hard": {
-      "moves": 47,
-      "maxMs": 970.0999999046326,
-      "meanMs": 895.4428723314975
+      "moves": 39,
+      "maxMs": 972.4599999999627,
+      "meanMs": 820.2770512820078
     }
   }
 ]

@@ -1,6 +1,10 @@
 import type { PieceData } from "./game/types";
 import type { TerrainKind } from "./game/terrain";
 
+import valley from "./assets/valley.webp";
+import logo from "./assets/jungle.webp";
+export { logo, valley };
+
 const imported = import.meta.glob<string>("./assets/game/*.png", {
   eager: true,
   query: "?url",
@@ -24,27 +28,21 @@ export function pieceAsset(piece: PieceData): string {
 }
 
 export function terrainAsset(terrain: TerrainKind): string {
-  const names: Record<TerrainKind, string> = {
-    land: "land_tile.png",
-    water: "river_tile.png",
-    "blue-trap": "blue_trap_tile.png",
-    "red-trap": "red_trap_tile.png",
-    "blue-den": "blue_den_tile.png",
-    "red-den": "red_den_tile.png",
-  };
-  return requireAsset(names[terrain]);
+  if (terrain === "land" || terrain === "water") return "";
+  return requireAsset(terrain.replace("-", "_") + "_tile.png");
 }
 
 export const boardBackgroundAsset = requireAsset("board_background.png");
 
 export async function preloadArtwork(onProgress: (fraction: number) => void) {
   let decoded = 0;
+  const images = [...assets.values(), logo, valley];
   await Promise.all(
-    [...assets.values()].map(async (src) => {
+    images.map(async (src) => {
       const image = new Image();
       image.src = src;
       await image.decode();
-      onProgress(++decoded / assets.size);
+      onProgress(++decoded / images.length);
     }),
   );
 }

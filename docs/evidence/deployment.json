@@ -1,0 +1,38 @@
+[
+  {
+    "url": "https://gpt-jungle.pages.dev/gpt-6-3-astra-codex-2.1.0.wasm",
+    "sha256": "2900bbd556664abdf31b764df5f4e83b8b7e073d16cf215bc80f567949262f72",
+    "status": 200,
+    "type": "application/wasm"
+  },
+  {
+    "url": "https://gpt-jungle.pages.dev/release/",
+    "sha256": "49f2c4b4cf47df861df9f784835a297b4a736b156cd550aa74df08d96e02ec86",
+    "status": 200,
+    "type": "text/html; charset=utf-8"
+  },
+  {
+    "url": "https://cbb03cd8.gpt-jungle.pages.dev/gpt-6-3-astra-codex-2.1.0.wasm",
+    "sha256": "2900bbd556664abdf31b764df5f4e83b8b7e073d16cf215bc80f567949262f72",
+    "status": 200,
+    "type": "application/wasm"
+  },
+  {
+    "url": "https://cbb03cd8.gpt-jungle.pages.dev/release/",
+    "sha256": "49f2c4b4cf47df861df9f784835a297b4a736b156cd550aa74df08d96e02ec86",
+    "status": 200,
+    "type": "text/html; charset=utf-8"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/xmiao76/gpt_jungle_web/327b30d1f2bd363faa015e6ea0cc23dd0a727d39/release/gpt-6-3-astra-codex-2.1.0.wasm",
+    "sha256": "2900bbd556664abdf31b764df5f4e83b8b7e073d16cf215bc80f567949262f72",
+    "status": 200,
+    "type": "application/octet-stream"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/xmiao76/gpt_jungle_web/327b30d1f2bd363faa015e6ea0cc23dd0a727d39/release/index.html",
+    "sha256": "49f2c4b4cf47df861df9f784835a297b4a736b156cd550aa74df08d96e02ec86",
+    "status": 200,
+    "type": "text/plain; charset=utf-8"
+  }
+]

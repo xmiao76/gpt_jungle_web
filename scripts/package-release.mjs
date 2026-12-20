@@ -7,7 +7,12 @@ import {
 } from "node:fs";
 import { createHash } from "node:crypto";
 const meta = JSON.parse(readFileSync("generated/metadata.json"));
-let html = readFileSync("dist/index.html", "utf8");
+// A second packaging pass may see the hosted notice from the first pass.
+const hosted = readFileSync("dist/index.html", "utf8").replace(
+  /<script type="text\/plain" id="redistribution-notices">[\s\S]*?<\/script>/,
+  "",
+);
+let html = hosted;
 html = html.replace(
   /<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g,
   (_, src) =>
@@ -21,6 +26,9 @@ html = html.replace(
 );
 const notices = [
   "docs/art-license.txt",
+  "node_modules/@fontsource-variable/nunito/LICENSE",
+  "node_modules/@fontsource/fraunces/LICENSE",
+  "node_modules/lucide-react/LICENSE",
   "node_modules/react/LICENSE",
   "node_modules/react-dom/LICENSE",
   "node_modules/scheduler/LICENSE",
@@ -32,12 +40,7 @@ const credits =
   notices.replace(/<\/script/gi, "<\\/script") +
   "</script>";
 html = html.replace("</body>", () => credits + "</body>").replace(/\r\n/g, "\n");
-const hosted = readFileSync("dist/index.html", "utf8");
-if (!hosted.includes("redistribution-notices"))
-  writeFileSync(
-    "dist/index.html",
-    hosted.replace("</body>", () => credits + "</body>"),
-  );
+writeFileSync("dist/index.html", hosted.replace("</body>", () => credits + "</body>"));
 const digest = createHash("sha256").update(html).digest("hex");
 const sums = meta.sha256 + "  " + meta.filename + "\n" + digest + "  index.html\n";
 const component = readFileSync("generated/" + meta.filename);
@@ -64,6 +67,8 @@ const block = [
   start,
   "",
   meta.title + " · " + meta.gameVersion,
+  "",
+  `[Download the Arena WASM](https://gpt-jungle.pages.dev/${meta.filename})`,
   "",
   "- Model " +
     meta.model +

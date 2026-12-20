@@ -5,62 +5,27 @@
     content="width=device-width,initial-scale=1"
   /><title>Jungle · Conformance host</title>
   <style>
-    * {
-      box-sizing: border-box;
-    }
-    body {
-      color: #f5f0dc;
-      background: #112b23;
-      font: 16px system-ui;
-      max-width: 1050px;
-      margin: auto;
-      padding: 2rem;
-    }
-    h1 {
-      font: 2.4rem Georgia;
-    }
-    button,
-    input,
-    select {
-      font: inherit;
-    }
-    button,
-    select {
-      background: #ecd99e;
-      color: #182c23;
-      border: 0;
-      border-radius: 6px;
-      padding: 0.6rem 1rem;
-    }
-    section {
-      display: flex;
-      gap: 1rem;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-    canvas {
-      width: min(43vw, 448px);
-      height: auto;
-      border-radius: 6px;
-    }
-    figure {
-      margin: 0;
-    }
-    p {
-      overflow-wrap: anywhere;
-    }
-    label {
-      display: grid;
-      gap: 0.3rem;
-    }
-    input[type="range"] {
-      width: min(30rem, 90vw);
-    }
-    a {
-      color: #efd488;
-    }
+    * { box-sizing:border-box }
+    html { min-height:100%;background:radial-gradient(ellipse at top,#19493c,#082923);color:#fff4da }
+    body {font: 15px/1.45 system-ui,sans-serif;max-width:968px;margin:auto;padding:18px 22px}
+    h1 {font: bold 28px Georgia;margin:0 0 16px}
+    a {color:#f9d38e;float:right;padding:6px 0}
+    button,input,select {font:inherit;color:inherit}
+    button,select,input::file-selector-button {padding:9px 16px;border:1px solid #d5b87680;border-radius:10px;background:#10362d;color:#ffebbf;cursor:pointer;font-weight:600}
+    input::file-selector-button {margin-right:10px}
+    button {background:linear-gradient(#ffe199,#ffbb51);box-shadow:0 3px 0 #af6625;color:#38230d;font-weight:750}
+    button:disabled {opacity:.6}
+    section {display:flex;align-items:end;justify-content:space-between;gap:14px;flex-wrap:wrap}
+    section:first-of-type {border-block:1px solid #e6bd6c55;padding:12px 0}
+    label {display:grid;gap:6px;color:#d6e7d7;max-width:100%}
+    p {overflow-wrap:anywhere;font-size:14px;color:#ffdc90}
+    section:last-of-type {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+    figure {margin:0;display:grid;gap:8px;text-align:center;font-weight:700}
+    canvas {display:block;width:100%;height:auto;border-radius:9px;background:#082723;box-shadow:0 0 0 2px #5a3018,0 0 0 4px #e1ad5a,0 7px 0 #3b2516}
+    input[type=range] {width:100%;accent-color:#ffcc6a}
+    @media(max-width:650px){section:last-of-type{grid-template-columns:1fr}h1{font-size:20px}}
   </style>
-  <a href="../">Play Jungle</a>
+  <a href="../">Play Jungle ↗</a>
   <h1>Conformance host</h1>
   <section>
     <label>Arena component<input id="file" type="file" accept=".wasm" /></label

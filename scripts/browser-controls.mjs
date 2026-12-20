@@ -33,8 +33,9 @@ try {
   await page
     .locator(".loading-screen")
     .screenshot({ path: screenshots + "loading.png" });
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Difficulty").selectOption("hard");
+  const select = (name, value) =>
+    page.locator(`input[name="${name}"][value="${value}"] + span`).click();
+  await select("Difficulty", "hard");
   await getButton("Begin game").click();
   await page.locator('[data-canonical-index="42"]').click();
   await page.locator('[data-canonical-index="35"]').click();
@@ -58,15 +59,13 @@ try {
   );
   await getButton("Mute").click();
   await getButton("Unmute").waitFor();
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "old.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(
-        JSON.stringify({ schema: "gpt-jungle-save", version: 1 }),
-      ),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "old.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({ schema: "gpt-jungle-save", version: 1 }),
+    ),
+  });
   await page
     .getByRole("alert")
     .filter({ hasText: "earlier Jungle ruleset" })
@@ -74,9 +73,9 @@ try {
   assert.equal(await rev(), "0");
   await getButton("Dismiss").click();
   await getButton("New game").click();
-  await dialog.getByLabel("Game mode").selectOption("auto");
-  await dialog.getByLabel("First color").selectOption("blue");
-  await dialog.getByLabel("Difficulty").selectOption("medium");
+  await select("Game mode", "auto");
+  await select("First color", "blue");
+  await select("Difficulty", "medium");
   await getButton("Begin game").click();
   await waitRevision(1);
   await getButton("Undo").click();
@@ -97,6 +96,7 @@ try {
   await page.locator("input[type=file]").setInputFiles(await save.path());
   await waitRevision(Number(n));
   await getButton("Resume").waitFor();
+  await page.screenshot({ path: screenshots + "history.png" });
   await getButton("Diagnostics").click();
   await page.screenshot({ path: screenshots + "diagnostics.png" });
   const data = await page.evaluate(() => ({

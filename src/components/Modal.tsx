@@ -1,47 +1,48 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
+import { X } from "lucide-react";
 
-interface ModalProps {
+export function Modal({
+  title,
+  children,
+  onClose,
+  wide = false,
+}: {
   title: string;
   children: ReactNode;
-  onClose?: () => void;
+  onClose: () => void;
   wide?: boolean;
-  labelledBy?: string;
-}
-
-export function Modal({ title, children, onClose, wide = false, labelledBy = "modal-title" }: ModalProps) {
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const id = useId();
   useEffect(() => {
-    if (!onClose) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
-
+    const el = dialog.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
   return (
-    <div className="modal-backdrop" role="presentation" onMouseDown={(event) => {
-      if (event.target === event.currentTarget) onClose?.();
-    }}>
-      <section
-        className={`modal-card${wide ? " modal-card--wide" : ""}`}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={labelledBy}
-      >
+    <dialog
+      ref={dialog}
+      className={`modal-card${wide ? " modal-card--wide" : ""}`}
+      aria-labelledby={id}
+      onCancel={onClose}
+      onClick={(e) => {
+        if (e.target === dialog.current) onClose();
+      }}
+    >
+      <div>
         <header className="modal-header">
-          <div>
-            <span className="eyebrow">Jungle / Dou Shou Qi</span>
-            <h2 id={labelledBy}>{title}</h2>
-          </div>
-          {onClose ? (
-            <button className="icon-button" type="button" onClick={onClose} aria-label="Close dialog">
-              ×
-            </button>
-          ) : null}
+          <h2 id={id}>{title}</h2>
+          <button
+            className="icon-button"
+            type="button"
+            onClick={onClose}
+            aria-label="Close dialog"
+          >
+            <X />
+          </button>
         </header>
         <div className="modal-content">{children}</div>
-      </section>
-    </div>
+      </div>
+    </dialog>
   );
 }
-
