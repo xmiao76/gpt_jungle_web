@@ -48,7 +48,7 @@ describe("Board", () => {
         onSquare={() => undefined}
       />,
     );
-    expect(screen.getByRole("gridcell", { name: /A3, Land, blue Rat, legal capture/i })).toHaveClass("board-square--capture");
+    expect(screen.getByRole("gridcell", { name: /A3, Land, blue Rat, rank 1, legal capture/i })).toHaveClass("board-square--capture");
     expect(document.querySelector('[data-feedback-index="14"]')).toHaveClass("feedback-square--capture");
     expect(screen.getByAltText("Red Elephant at A7")).toBeInTheDocument();
   });

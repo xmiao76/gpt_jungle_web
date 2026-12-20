@@ -41,12 +41,18 @@ async function setup(
     starter = "human",
   } = {},
 ) {
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Game mode").selectOption(mode);
-  await dialog.getByLabel("Difficulty").selectOption(difficulty);
-  await dialog.getByLabel("First color").selectOption(first);
-  if (mode === "human")
-    await dialog.getByLabel("First mover").selectOption(starter);
+  const dialog = page.getByRole("form", { name: "New game" });
+  for (const [name, value] of [
+    ["Game mode", mode],
+    ["Difficulty", difficulty],
+    ["First color", first],
+    ["First mover", starter],
+  ]) {
+    if (name === "First mover" && mode === "auto") continue;
+    await dialog
+      .locator(`input[name="${name}"][value="${value}"] + span`)
+      .click();
+  }
   await dialog.getByRole("button", { name: "Begin game" }).click();
 }
 async function snapshot(page) {
@@ -64,9 +70,7 @@ async function snapshot(page) {
   }));
 }
 async function download(page) {
-  const action = page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Download Arena .wasm" });
+  const action = page.getByRole("button", { name: "Download Arena .wasm" });
   const [d] = await Promise.all([
     page.waitForEvent("download"),
     action.click(),
@@ -172,7 +176,9 @@ async function webGame(
   const start = Date.now();
   try {
     await page.goto(location, { waitUntil: "domcontentloaded" });
-    await page.getByRole("dialog").waitFor({ timeout: 12000 });
+    await page
+      .getByRole("form", { name: "New game" })
+      .waitFor({ timeout: 12000 });
     const r = {
       componentHash: meta.sha256,
       htmlHash:
@@ -193,9 +199,11 @@ async function webGame(
     if (photos) {
       await shot(page, "setup");
       await page
-        .getByRole("dialog")
-        .getByRole("button", { name: "How to play" })
+        .getByRole("button", { name: /Arena upload instructions/ })
         .click();
+      await shot(page, "arena-download");
+      await page.getByRole("button", { name: "Close dialog" }).click();
+      await page.getByRole("button", { name: "How to play" }).click();
       await page.getByRole("button", { name: "Ready to play" }).waitFor();
       await shot(page, "how-to-play");
       await page.getByRole("button", { name: "Ready to play" }).click();
@@ -250,7 +258,9 @@ async function host(browser, name, downloaded) {
     await page.goto(url + "/conformance/");
     if (downloaded)
       await page.locator("#file").setInputFiles({
-        name: meta.filename, mimeType: "application/wasm", buffer: downloaded,
+        name: meta.filename,
+        mimeType: "application/wasm",
+        buffer: downloaded,
       });
     const value = await page.evaluate(async () => {
       const { loadDefault, admission, smoke, match, Seat } = await import(
@@ -259,7 +269,9 @@ async function host(browser, name, downloaded) {
       const { wire } = await import("./referee.mjs");
       const { file, fixture } = await loadDefault();
       const selected = document.querySelector("#file").files[0];
-      const entry = await admission(selected ? new Uint8Array(await selected.arrayBuffer()) : file),
+      const entry = await admission(
+          selected ? new Uint8Array(await selected.arrayBuffer()) : file,
+        ),
         other = await admission(fixture),
         info = await smoke(entry);
       const games = [];
@@ -273,7 +285,8 @@ async function host(browser, name, downloaded) {
         const log = await match(red, blue, (s, frames) => {
           if (s.rev !== n++) throw Error("Missed revision");
           frames.forEach((f, i) =>
-            canvases[i].getContext("2d")
+            canvases[i]
+              .getContext("2d")
               .putImageData(new ImageData(f, 448, 576), 0, 0),
           );
         });
@@ -297,7 +310,8 @@ async function host(browser, name, downloaded) {
       const { opening } = await import("./referee.mjs");
       for (const [i, flip] of [false, true].entries()) {
         const f = await s.call("frame", wire(opening()), flip, 1000);
-        canvases[i].getContext("2d")
+        canvases[i]
+          .getContext("2d")
           .putImageData(new ImageData(f, 448, 576), 0, 0);
       }
       s.close();
@@ -313,7 +327,10 @@ async function host(browser, name, downloaded) {
       assert.equal(offline.status(), 200);
       const offlineHash = digest(await offline.body());
       assert.equal(offlineHash, digest(readFileSync("release/index.html")));
-      value.publicDownloads = { contentType: response.headers()["content-type"], offlineHash };
+      value.publicDownloads = {
+        contentType: response.headers()["content-type"],
+        offlineHash,
+      };
     }
     results.push({ browser: name, host: url, ...value });
     await shot(page, "arena-orientations");
@@ -348,8 +365,11 @@ try {
       if (["all", "file"].includes(target)) await webGame(browser, name, file);
       if (["all", "fallback", "fallback-game"].includes(target))
         await webGame(browser, name, file, false, true);
-      if (target === "host" || (["all", "public"].includes(target) && name === names[0]))
-        await host(browser, name, target === "public" ? downloaded : undefined);
+      if (
+        target === "host" ||
+        (["all", "public"].includes(target) && name === names[0])
+      )
+        await host(browser, name, downloaded);
     } finally {
       await browser.close();
     }
@@ -358,7 +378,9 @@ try {
   writeFileSync(
     evidence +
       "/browser-" +
-      (process.env.PLAYWRIGHT_BASE_URL && target !== "public" ? "public-" : "") +
+      (process.env.PLAYWRIGHT_BASE_URL && target !== "public"
+        ? "public-"
+        : "") +
       target +
       "-" +
       names.join("-") +

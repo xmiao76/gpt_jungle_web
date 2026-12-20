@@ -8,7 +8,7 @@ use thiserror::Error;
 
 // A surviving rat restricts the elephant even from the river. The high
 // mobility of a lion makes it particularly valuable on the two long banks.
-pub(super) const PIECE_VALUES: [i32; 9] = [0, 380, 255, 310, 370, 465, 660, 920, 1090];
+pub(super) const PIECE_VALUES: [i32; 9] = [0, 330, 240, 295, 355, 450, 670, 1000, 1350];
 
 pub trait Evaluator: Send + Sync {
     /// Return a score from the side-to-move's perspective.
@@ -58,7 +58,7 @@ fn evaluate_side(position: &Position, side: Side, rats: u64, phase: i32) -> i32 
         let file = (square % 7).abs_diff(3);
         let advance = 8 - i32::from((square / 7).abs_diff(target / 7));
         let mobile = rank >= 6;
-        score += advance * if mobile { 19 } else { 8 } + (3 - i32::from(file)) * 9;
+        score += advance * if mobile { 26 } else { 10 } + (3 - i32::from(file)) * 9;
         if distance <= 4 {
             attackers += 1;
             score += (5 - distance) * (24 + 3 * phase + if mobile { 21 } else { 0 });
@@ -70,7 +70,7 @@ fn evaluate_side(position: &Position, side: Side, rats: u64, phase: i32) -> i32 
         match kind {
             PieceKind::Rat => {
                 if position.piece_bitboard(Piece::new(side.opponent(), PieceKind::Elephant)) != 0 {
-                    score += 225;
+                    score += 180;
                 }
                 if WATER_MASK & (1 << square) != 0 {
                     score += 36;
@@ -89,15 +89,18 @@ fn evaluate_side(position: &Position, side: Side, rats: u64, phase: i32) -> i32 
                     let victim = position.piece_at(dst).unwrap();
                     attacked |= bit;
                     let value = PIECE_VALUES[victim.kind().rank() as usize];
-                    let mutual = position.can_capture(dst, square)
-                        && (!jump || matches!(victim.kind(), PieceKind::Lion | PieceKind::Tiger));
-                    score += if mutual { 12 } else { value / 7 + 16 };
+                    let mutual = position.can_capture(dst, square);
+                    score += if mutual { 12 } else { value / 6 + 18 };
                 }
             } else if ours & bit == 0
                 && dst != jungle_core::own_den(side)
                 && (kind == PieceKind::Rat || WATER_MASK & bit == 0)
             {
-                score += if jump { 19 } else { 6 };
+                score += if jump {
+                    24 + (distance - i32::from(manhattan(dst, target))).max(0) * 24
+                } else {
+                    6
+                };
             }
         };
         for &dst in neighbors(square).as_slice() {

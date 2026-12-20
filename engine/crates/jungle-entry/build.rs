@@ -14,31 +14,34 @@ fn main() {
     );
     let art = root.join("src/assets/game");
     println!("cargo:rerun-if-changed={}", art.display());
-    let mut names: Vec<String> = [
-        "land_tile",
-        "river_tile",
+    // One continuous landscape with separate home terrain, pieces and
+    // banners. Keep dimensions in sync with paint.rs.
+    let mut atlas = Vec::new();
+    let mut add = |name: &str, w, h| {
+        let png = image::open(art.join(format!("{name}.png")))
+            .unwrap()
+            .to_rgba8();
+        assert_eq!(png.width() * h, png.height() * w);
+        atlas.extend(image::imageops::resize(&png, w, h, FilterType::Lanczos3).into_raw());
+    };
+    add("board_background", 448, 576);
+    for tile in [
         "blue_trap_tile",
         "red_trap_tile",
         "blue_den_tile",
         "red_den_tile",
-    ]
-    .into_iter()
-    .map(String::from)
-    .collect();
+    ] {
+        add(tile, 64, 64);
+    }
     for side in ["blue", "red"] {
         for animal in [
             "rat", "cat", "dog", "wolf", "leopard", "tiger", "lion", "elephant",
         ] {
-            names.push(format!("{side}_{animal}"));
+            add(&format!("{side}_{animal}"), 64, 64);
         }
     }
-    let mut atlas = Vec::new();
-    for (i, name) in names.iter().enumerate() {
-        let png = image::open(art.join(format!("{name}.png")))
-            .unwrap()
-            .to_rgba8();
-        let (w, h) = if i < 6 { (64, 64) } else { (50, 50) };
-        atlas.extend(image::imageops::resize(&png, w, h, FilterType::Lanczos3).into_raw());
+    for banner in ["blue_wins", "red_wins", "draw"] {
+        add(banner, 320, 72);
     }
     fs::write(out.join("atlas.rgba"), atlas).unwrap();
 }

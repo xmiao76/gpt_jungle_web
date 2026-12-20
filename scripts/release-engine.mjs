@@ -62,7 +62,9 @@ for (const feature of ["arena", "fixture", "web"]) {
       output,
       withNotice(
         readFileSync(output),
-        readFileSync("docs/art-license.txt", "utf8"),
+        // Preserve the published notice's CRLF terminator independently
+        // of the platform's checkout settings.
+        readFileSync("docs/art-license.txt", "utf8").trimEnd().replace(/\r\n/g, "\n") + "\r\n",
       ),
     );
     run("wasm-tools", ["validate", output]);

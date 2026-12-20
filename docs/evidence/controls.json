@@ -1,7 +1,7 @@
 {
   "browser": "151.0.7922.34",
   "side": "red",
-  "mode": "main thread",
+  "mode": "worker",
   "passed": [
     "undo during search",
     "redo",

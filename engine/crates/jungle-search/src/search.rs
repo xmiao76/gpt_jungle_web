@@ -695,6 +695,9 @@ impl<'a> SearchSession<'a> {
             );
         }
 
+        if invaders(board, board.side_to_move()) != 0 {
+            return Ok(NodeValue::independent(MATE_SCORE - ply as i32 - 1));
+        }
         let original_alpha = alpha;
         let generation = self.table.generation();
         let table_entry = self.table.probe(key);
@@ -720,6 +723,28 @@ impl<'a> SearchSession<'a> {
             }
         }
 
+        // On a narrow window, avoid expanding a shallow branch when even
+        // a generous allowance for positional gains leaves a clear cutoff.
+        // Always resolve captures, den emergencies and near-draws normally.
+        if !pv_node
+            && depth <= 2
+            && beta.abs() < 10_000
+            && board.quiet_plies() < 90
+            && invaders(board, board.side_to_move().opponent()) == 0
+            && self.config.quiescence_depth > 0
+        {
+            let margin = 150 * i32::from(depth);
+            self.diagnostics.evaluations += 1;
+            let static_score = self.evaluator.evaluate(board);
+            if static_score >= beta + margin
+                && !board
+                    .legal_moves_for(board.side_to_move().opponent())
+                    .iter()
+                    .any(|m| m.captured().is_some() || is_den_pressure(*m))
+            {
+                return Ok(NodeValue::independent(static_score - margin));
+            }
+        }
         let mut ordered = moves.as_slice().to_vec();
         self.order_moves(&mut ordered, table_move, ply, previous_move);
         let mut best_score = -INFINITY;
@@ -730,7 +755,11 @@ impl<'a> SearchSession<'a> {
             let quiet = movement.captured().is_none() && !is_den_pressure(movement);
             let extension = u8::from(extensions_used == 0 && is_den_pressure(movement));
             let full_depth = depth - 1 + i16::from(extension);
-            let reduction = lmr_reduction(depth, index, quiet, pv_node, extension != 0);
+            let reduction = if self.config.quiescence_depth == 0 {
+                0
+            } else {
+                lmr_reduction(depth, index, quiet, pv_node, extension != 0)
+            };
             let reduced_depth = (full_depth - i16::from(reduction)).max(0);
             let undo = board.make_move_unchecked(movement);
 
@@ -1153,14 +1182,19 @@ fn countermove_index(movement: Move) -> usize {
 }
 
 fn lmr_reduction(depth: i16, move_index: usize, quiet: bool, pv_node: bool, extended: bool) -> u8 {
-    if depth < 3 || move_index < 3 || (pv_node && move_index < 5) || !quiet || extended {
+    if depth < 2
+        || move_index < 2
+        || (pv_node && (depth < 3 || move_index < 4))
+        || !quiet
+        || extended
+    {
         return 0;
     }
     let mut reduction = 1;
-    if depth >= 5 && move_index >= 8 {
+    if depth >= 4 && move_index >= 7 {
         reduction += 1;
     }
-    if !pv_node && depth >= 7 && move_index >= 14 {
+    if !pv_node && depth >= 6 && move_index >= 12 {
         reduction += 1;
     }
     reduction
@@ -1298,6 +1332,60 @@ mod tests {
             .unwrap();
         assert_eq!(result.best_move, Some(winning));
         assert_eq!(result.termination, SearchTermination::Proven);
+    }
+
+    #[test]
+    fn at_the_horizon_take_the_invader_or_draw_before_den_entry() {
+        let search = |mut position: Position, quiet| {
+            position.set_initial_quiet(quiet);
+            let mut engine = SearchEngine::new(SearchConfig::hard());
+            let limits = SearchLimits {
+                max_depth: 1,
+                ..SearchLimits::fixed_nodes(1000)
+            };
+            engine.choose_move(&position, limits, &NoopControl).unwrap()
+        };
+        let position = Position::from_piece_placements_checked(
+            &[
+                (52, Piece::new(Side::Blue, PieceKind::Elephant)),
+                (45, Piece::new(Side::Red, PieceKind::Cat)),
+                (12, Piece::new(Side::Blue, PieceKind::Tiger)),
+            ],
+            Side::Red,
+        )
+        .unwrap();
+        assert_eq!(
+            search(position.clone(), 0).best_move,
+            position.find_legal_move(45, 52)
+        );
+        let trapped = Position::from_piece_placements_checked(
+            &[
+                (52, Piece::new(Side::Blue, PieceKind::Elephant)),
+                (44, Piece::new(Side::Red, PieceKind::Cat)),
+            ],
+            Side::Red,
+        )
+        .unwrap();
+        assert!(search(trapped.clone(), 0).score <= -MATE_THRESHOLD);
+        assert_eq!(search(trapped, 99).score, 0);
+    }
+
+    #[test]
+    fn shallow_search_declines_a_guarded_trap_and_finds_the_open_one() {
+        let position = Position::from_piece_placements_checked(
+            &[
+                (9, Piece::new(Side::Red, PieceKind::Elephant)),
+                (1, Piece::new(Side::Blue, PieceKind::Cat)),
+            ],
+            Side::Red,
+        )
+        .unwrap();
+        let mut engine = SearchEngine::new(SearchConfig::hard());
+        let best = engine
+            .choose_move(&position, SearchLimits::fixed_nodes(1000), &NoopControl)
+            .unwrap();
+        assert_eq!(best.best_move, position.find_legal_move(9, 10));
+        assert_eq!(best.termination, SearchTermination::Proven);
     }
 
     #[test]

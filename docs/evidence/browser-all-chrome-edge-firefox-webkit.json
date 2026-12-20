@@ -1,113 +1,97 @@
 [
   {
-    "componentHash": "4cafc7f31b48503660da34fc5c1e62a50605c91249b70067baca091de7378034",
+    "componentHash": "2900bbd556664abdf31b764df5f4e83b8b7e073d16cf215bc80f567949262f72",
     "browser": "chrome",
-    "version": "158.0.8127.38",
+    "version": "159.0.8154.108",
     "target": "hosted",
-    "origin": "http://127.0.0.1:63219",
+    "origin": "http://127.0.0.1:51317",
     "forcedFallback": false,
-    "coldLoadMs": 642,
+    "coldLoadMs": 698,
     "runtime": "worker",
     "humanGame": {
-      "plies": 162,
+      "plies": 78,
       "reason": "den",
       "winner": "blue"
     },
     "easy": {
-      "moves": 81,
-      "maxMs": 235.52999997138977,
-      "meanMs": 223.20469135119592
+      "moves": 39,
+      "maxMs": 239.035000000149,
+      "meanMs": 207.29807692305303
     }
   },
   {
-    "componentHash": "4cafc7f31b48503660da34fc5c1e62a50605c91249b70067baca091de7378034",
-    "htmlHash": "375a68e2a1a761d5cfcb82d07870ec4df0a504b39376404e9a560bda168c3146",
+    "componentHash": "2900bbd556664abdf31b764df5f4e83b8b7e073d16cf215bc80f567949262f72",
+    "htmlHash": "49f2c4b4cf47df861df9f784835a297b4a736b156cd550aa74df08d96e02ec86",
     "browser": "chrome",
-    "version": "158.0.8127.38",
+    "version": "159.0.8154.108",
     "target": "file",
     "forcedFallback": false,
-    "coldLoadMs": 315,
+    "coldLoadMs": 623,
     "runtime": "worker",
     "humanGame": {
-      "plies": 68,
+      "plies": 78,
       "reason": "den",
       "winner": "blue"
     },
     "easy": {
-      "moves": 34,
-      "maxMs": 235.40000009536743,
-      "meanMs": 208.35294115543365
+      "moves": 39,
+      "maxMs": 241.40000000037253,
+      "meanMs": 206.18461538466792
     }
   },
   {
-    "componentHash": "4cafc7f31b48503660da34fc5c1e62a50605c91249b70067baca091de7378034",
-    "htmlHash": "375a68e2a1a761d5cfcb82d07870ec4df0a504b39376404e9a560bda168c3146",
+    "componentHash": "2900bbd556664abdf31b764df5f4e83b8b7e073d16cf215bc80f567949262f72",
+    "htmlHash": "49f2c4b4cf47df861df9f784835a297b4a736b156cd550aa74df08d96e02ec86",
     "browser": "chrome",
-    "version": "158.0.8127.38",
+    "version": "159.0.8154.108",
     "target": "file",
     "forcedFallback": true,
-    "coldLoadMs": 334,
+    "coldLoadMs": 541,
     "runtime": "main thread",
     "medium": {
       "moves": 1,
-      "maxMs": 740.5999999046326,
-      "meanMs": 740.5999999046326
+      "maxMs": 739.2000000001863,
+      "meanMs": 739.2000000001863
     }
   },
   {
     "browser": "chrome",
-    "host": "http://127.0.0.1:63219",
-    "hash": "4cafc7f31b48503660da34fc5c1e62a50605c91249b70067baca091de7378034",
-    "title": "GPT-6 · Codex",
+    "host": "http://127.0.0.1:51317",
+    "hash": "2900bbd556664abdf31b764df5f4e83b8b7e073d16cf215bc80f567949262f72",
+    "title": "GPT 6.3 Astra · Codex",
     "games": [
       {
-        "plies": 139,
+        "plies": 37,
         "reason": "den",
         "winner": "red",
-        "renderedPerSeat": 140
+        "renderedPerSeat": 38
       },
       {
-        "plies": 36,
+        "plies": 38,
         "reason": "den",
         "winner": "blue",
-        "renderedPerSeat": 37
+        "renderedPerSeat": 39
       },
       {
-        "plies": 79,
+        "plies": 44,
         "reason": "repetition",
         "winner": null,
-        "renderedPerSeat": 80
+        "renderedPerSeat": 45
       }
-    ]
-  },
-  {
-    "componentHash": "4cafc7f31b48503660da34fc5c1e62a50605c91249b70067baca091de7378034",
-    "browser": "edge",
-    "version": "158.0.4370.33",
-    "target": "hosted",
-    "origin": "http://127.0.0.1:63219",
-    "forcedFallback": false,
-    "coldLoadMs": 643,
-    "runtime": "worker",
-    "humanGame": {
-      "plies": 68,
-      "reason": "den",
-      "winner": "blue"
-    },
-    "easy": {
-      "moves": 34,
-      "maxMs": 236.08000016212463,
-      "meanMs": 208.5263235358631
+    ],
+    "publicDownloads": {
+      "contentType": "application/wasm",
+      "offlineHash": "49f2c4b4cf47df861df9f784835a297b4a736b156cd550aa74df08d96e02ec86"
     }
   },
   {
-    "componentHash": "4cafc7f31b48503660da34fc5c1e62a50605c91249b70067baca091de7378034",
-    "htmlHash": "375a68e2a1a761d5cfcb82d07870ec4df0a504b39376404e9a560bda168c3146",
+    "componentHash": "2900bbd556664abdf31b764df5f4e83b8b7e073d16cf215bc80f567949262f72",
     "browser": "edge",
-    "version": "158.0.4370.33",
-    "target": "file",
+    "version": "159.0.4402.72",
+    "target": "hosted",
+    "origin": "http://127.0.0.1:51317",
     "forcedFallback": false,
-    "coldLoadMs": 378,
+    "coldLoadMs": 1016,
     "runtime": "worker",
     "humanGame": {
       "plies": 74,
@@ -116,133 +100,153 @@
     },
     "easy": {
       "moves": 37,
-      "maxMs": 235.39999985694885,
-      "meanMs": 211.25675673742552
+      "maxMs": 237.73499999986961,
+      "meanMs": 199.5125675675258
     }
   },
   {
-    "componentHash": "4cafc7f31b48503660da34fc5c1e62a50605c91249b70067baca091de7378034",
-    "htmlHash": "375a68e2a1a761d5cfcb82d07870ec4df0a504b39376404e9a560bda168c3146",
+    "componentHash": "2900bbd556664abdf31b764df5f4e83b8b7e073d16cf215bc80f567949262f72",
+    "htmlHash": "49f2c4b4cf47df861df9f784835a297b4a736b156cd550aa74df08d96e02ec86",
     "browser": "edge",
-    "version": "158.0.4370.33",
+    "version": "159.0.4402.72",
     "target": "file",
-    "forcedFallback": true,
-    "coldLoadMs": 300,
-    "runtime": "main thread",
-    "medium": {
-      "moves": 1,
-      "maxMs": 741.2000000476837,
-      "meanMs": 741.2000000476837
-    }
-  },
-  {
-    "componentHash": "4cafc7f31b48503660da34fc5c1e62a50605c91249b70067baca091de7378034",
-    "browser": "firefox",
-    "version": "153.0",
-    "target": "hosted",
-    "origin": "http://127.0.0.1:63219",
     "forcedFallback": false,
-    "coldLoadMs": 759,
+    "coldLoadMs": 529,
     "runtime": "worker",
     "humanGame": {
-      "plies": 208,
+      "plies": 84,
       "reason": "den",
       "winner": "blue"
     },
     "easy": {
-      "moves": 104,
-      "maxMs": 249.06000000000495,
-      "meanMs": 232.12923076923065
+      "moves": 42,
+      "maxMs": 236.5,
+      "meanMs": 213.19761904765897
     }
   },
   {
-    "componentHash": "4cafc7f31b48503660da34fc5c1e62a50605c91249b70067baca091de7378034",
-    "htmlHash": "375a68e2a1a761d5cfcb82d07870ec4df0a504b39376404e9a560bda168c3146",
+    "componentHash": "2900bbd556664abdf31b764df5f4e83b8b7e073d16cf215bc80f567949262f72",
+    "htmlHash": "49f2c4b4cf47df861df9f784835a297b4a736b156cd550aa74df08d96e02ec86",
+    "browser": "edge",
+    "version": "159.0.4402.72",
+    "target": "file",
+    "forcedFallback": true,
+    "coldLoadMs": 520,
+    "runtime": "main thread",
+    "medium": {
+      "moves": 1,
+      "maxMs": 739,
+      "meanMs": 739
+    }
+  },
+  {
+    "componentHash": "2900bbd556664abdf31b764df5f4e83b8b7e073d16cf215bc80f567949262f72",
     "browser": "firefox",
     "version": "153.0",
-    "target": "file",
+    "target": "hosted",
+    "origin": "http://127.0.0.1:51317",
     "forcedFallback": false,
-    "coldLoadMs": 326,
+    "coldLoadMs": 1138,
     "runtime": "worker",
     "humanGame": {
-      "plies": 156,
+      "plies": 81,
       "reason": "repetition",
       "winner": null
     },
     "easy": {
-      "moves": 78,
-      "maxMs": 241,
-      "meanMs": 236.53846153846155
+      "moves": 40,
+      "maxMs": 296.5400000000009,
+      "meanMs": 240.6189999999997
     }
   },
   {
-    "componentHash": "4cafc7f31b48503660da34fc5c1e62a50605c91249b70067baca091de7378034",
-    "htmlHash": "375a68e2a1a761d5cfcb82d07870ec4df0a504b39376404e9a560bda168c3146",
+    "componentHash": "2900bbd556664abdf31b764df5f4e83b8b7e073d16cf215bc80f567949262f72",
+    "htmlHash": "49f2c4b4cf47df861df9f784835a297b4a736b156cd550aa74df08d96e02ec86",
+    "browser": "firefox",
+    "version": "153.0",
+    "target": "file",
+    "forcedFallback": false,
+    "coldLoadMs": 849,
+    "runtime": "worker",
+    "humanGame": {
+      "plies": 100,
+      "reason": "no-capture",
+      "winner": null
+    },
+    "easy": {
+      "moves": 50,
+      "maxMs": 250,
+      "meanMs": 233.76
+    }
+  },
+  {
+    "componentHash": "2900bbd556664abdf31b764df5f4e83b8b7e073d16cf215bc80f567949262f72",
+    "htmlHash": "49f2c4b4cf47df861df9f784835a297b4a736b156cd550aa74df08d96e02ec86",
     "browser": "firefox",
     "version": "153.0",
     "target": "file",
     "forcedFallback": true,
-    "coldLoadMs": 290,
+    "coldLoadMs": 466,
     "runtime": "main thread",
     "medium": {
       "moves": 1,
-      "maxMs": 740,
-      "meanMs": 740
+      "maxMs": 749,
+      "meanMs": 749
     }
   },
   {
-    "componentHash": "4cafc7f31b48503660da34fc5c1e62a50605c91249b70067baca091de7378034",
+    "componentHash": "2900bbd556664abdf31b764df5f4e83b8b7e073d16cf215bc80f567949262f72",
     "browser": "webkit",
     "version": "26.5",
     "target": "hosted",
-    "origin": "http://127.0.0.1:63219",
+    "origin": "http://127.0.0.1:51317",
     "forcedFallback": false,
-    "coldLoadMs": 627,
+    "coldLoadMs": 1093,
     "runtime": "worker",
     "humanGame": {
-      "plies": 76,
+      "plies": 84,
       "reason": "den",
       "winner": "blue"
     },
     "easy": {
-      "moves": 38,
-      "maxMs": 278.3599999999997,
-      "meanMs": 232.4663157894736
+      "moves": 42,
+      "maxMs": 307.0400000000009,
+      "meanMs": 240.58523809523808
     }
   },
   {
-    "componentHash": "4cafc7f31b48503660da34fc5c1e62a50605c91249b70067baca091de7378034",
-    "htmlHash": "375a68e2a1a761d5cfcb82d07870ec4df0a504b39376404e9a560bda168c3146",
+    "componentHash": "2900bbd556664abdf31b764df5f4e83b8b7e073d16cf215bc80f567949262f72",
+    "htmlHash": "49f2c4b4cf47df861df9f784835a297b4a736b156cd550aa74df08d96e02ec86",
     "browser": "webkit",
     "version": "26.5",
     "target": "file",
     "forcedFallback": false,
-    "coldLoadMs": 350,
+    "coldLoadMs": 671,
     "runtime": "worker",
     "humanGame": {
-      "plies": 76,
+      "plies": 84,
       "reason": "den",
       "winner": "blue"
     },
     "easy": {
-      "moves": 38,
-      "maxMs": 288,
-      "meanMs": 233.92105263157896
+      "moves": 42,
+      "maxMs": 278,
+      "meanMs": 243.4047619047619
     }
   },
   {
-    "componentHash": "4cafc7f31b48503660da34fc5c1e62a50605c91249b70067baca091de7378034",
-    "htmlHash": "375a68e2a1a761d5cfcb82d07870ec4df0a504b39376404e9a560bda168c3146",
+    "componentHash": "2900bbd556664abdf31b764df5f4e83b8b7e073d16cf215bc80f567949262f72",
+    "htmlHash": "49f2c4b4cf47df861df9f784835a297b4a736b156cd550aa74df08d96e02ec86",
     "browser": "webkit",
     "version": "26.5",
     "target": "file",
     "forcedFallback": true,
-    "coldLoadMs": 317,
+    "coldLoadMs": 643,
     "runtime": "main thread",
     "medium": {
       "moves": 1,
-      "maxMs": 775,
-      "meanMs": 775
+      "maxMs": 769,
+      "meanMs": 769
     }
   }
 ]

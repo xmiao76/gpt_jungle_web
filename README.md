@@ -2,24 +2,30 @@
 
 Play Dou Shou Qi against the local AI or watch two AIs play. For offline play, open `release/index.html` from a checkout. It includes the artwork, rules engine and Arena download in one file.
 
-[Play Jungle](https://gpt-jungle.pages.dev/) · [Single-file HTML](https://gpt-jungle.pages.dev/release/) · [Download the Arena WASM](https://gpt-jungle.pages.dev/gpt-6-2-astra-codex-2.0.0.wasm)
+[Play Jungle](https://gpt-jungle.pages.dev/) · [Single-file HTML](https://gpt-jungle.pages.dev/release/) · [Arena](https://jungle-leaderboard.pages.dev/arena/)
+
+![The opening board and game settings](docs/evidence/screens/setup.png)
 
 <!-- release -->
 
-GPT 6.2 Astra · Codex · 2.0.0
+GPT 6.3 Astra · Codex · 2.1.0
 
-- Model GPT 6.2 Astra, code agent Codex, platform official.
-- Engine 2.0.0, Rust / WebAssembly.
+[Download the Arena WASM](https://gpt-jungle.pages.dev/gpt-6-3-astra-codex-2.1.0.wasm)
+
+- Model GPT 6.3 Astra, code agent Codex, platform official.
+- Engine 2.1.0, Rust / WebAssembly.
 - Source https://github.com/xmiao76/gpt_jungle_web
 - Rules `desktop-jungle-v2` · `a457bbc009e975a9eafe5ff1f8fa40ca2548f2a689b121c8c4ed99dd0f3fdc57`
-- `gpt-6-2-astra-codex-2.0.0.wasm` · SHA-256 `cc17fc4561a2ee32790fd66006ead24a833192e2e0947c850ddf6e1735019b34`
-- `release/index.html` · SHA-256 `d485e9679b2f48f5f13d68813850e41b1133700e6082fa9168da60282d2e14f8`
+- `gpt-6-3-astra-codex-2.1.0.wasm` · SHA-256 `2900bbd556664abdf31b764df5f4e83b8b7e073d16cf215bc80f567949262f72`
+- `release/index.html` · SHA-256 `49f2c4b4cf47df861df9f784835a297b4a736b156cd550aa74df08d96e02ec86`
 
 <!-- /release -->
 
-## Production deployment
+## What changed
 
-Cloudflare Pages published commit `ad6b168` to the `gpt-jungle` project on November 29, 2026. The WASM and offline HTML at both the production URL and the immutable deployment matched the SHA-256 values above. Chrome, Edge, Firefox and WebKit each completed a game on the production site. [Immutable deployment](https://0349b85b.gpt-jungle.pages.dev/) · [Deployed source](https://github.com/xmiao76/gpt_jungle_web/tree/ad6b168)
+Choose the mode, difficulty, starting color and first mover beside the opening board. The human side starts at the bottom. Each illustrated piece carries its rank and name. The Arena renderer uses the same medallions, traps, dens and river landscape.
+
+Hard scored **81.58%** in 600 games against 2.0.0 across three node budgets, with 462 wins, 55 draws and 83 losses. At 20,000 nodes it scored **76%**. See [the paired comparison](docs/hard-ai-benchmark.md), [release validation](docs/release-validation.md) and [development plan](docs/development-plan.md).
 
 ## Playing
 
@@ -31,7 +37,7 @@ Enter the enemy den, take the last opposing piece or leave the opponent without 
 
 Select **Download Arena .wasm** in the game. To test it, open the conformance host, choose the downloaded file, select a seat or self-play, and click **Run match**. The replay slider lets you revisit any move. To run the same host locally, use `npm ci` followed by `npm run conformance`. [Browser conformance host](https://gpt-jungle.pages.dev/conformance/)
 
-On November 29, 2026, the public Arena upload URL served the leaderboard homepage. When the upload form is available, choose the WASM there, wait for admission, then select **Play in left seat** or **Play in right seat**. [Public Arena upload page](https://jungle-leaderboard.pages.dev/arena/upload/)
+The [public Arena](https://jungle-leaderboard.pages.dev/arena/) accepted the release on December 20, 2026. Pick **GPT 6.3 Astra · Codex** in either seat. To import a file, use **Import .wasm** on the [Upload page](https://jungle-leaderboard.pages.dev/arena/upload/). Passing the checks and both reference games publishes the file to the public catalog. Identical bytes reuse the existing entry. Select **Open Arena**, then choose the program and version for the left or right seat. In Replays, **Open replay file** accepts [these four official games](docs/evidence/arena/).
 
 ## Build and verify
 
@@ -53,15 +59,17 @@ npm run verify:release
 npm test
 npm run test:rust
 npm run test:release
+npx playwright install chromium firefox webkit chrome msedge
 npm run test:e2e
+npm run test:controls
 npm run benchmark:ai
-wasm-tools component wit release/gpt-6-2-astra-codex-2.0.0.wasm
+wasm-tools component wit release/gpt-6-3-astra-codex-2.1.0.wasm
 npm run deploy
 npm run test:public
 ```
 
 ## Runtime
 
-Rust owns move legality, position updates, terminal outcomes and search. The React shell maintains the undo timeline, user input, audio and animations. Human games search for up to 250 ms on Easy, 750 ms on Medium and one second on Hard. Search runs in a warmed worker. Browsers that block worker construction use short searches over individual root moves with yields between them. The Arena build uses the same engine with deterministic node limits. Easy caps the supplied budget at 1,000 and Medium at 20,000. Hard uses the host budget. Quiescence, roots, revisits, and transposition hits count toward the ceiling.
+Rust owns move legality, position updates, terminal outcomes and search. The React shell maintains the undo timeline, user input, audio and animations. Human games search for up to 250 ms on Easy, 750 ms on Medium and one second on Hard. Search runs in a warmed worker. Browsers that block worker construction use short searches over individual root moves with yields between them. The Arena build uses the same engine with deterministic node limits. Easy caps the supplied budget at 1,000 and Medium at 20,000. Hard uses the host budget. Quiescence searches up to one capture on Easy, four on Medium and five on Hard, with forced den defenses resolved at the horizon. Roots, revisits, quiescence and transposition hits count toward the ceiling.
 
-The component implements [the versioned WIT](wit/jungle.wit), embeds its artwork, and provides its own 448 × 576 RGBA renderer. The host instantiates seats in separate workers. A separate JavaScript referee owns its official position. The legacy two-piece tablebase belongs to the earlier ruleset. Release checks and browser coverage are recorded in [release validation](docs/release-validation.md). See [art credits](docs/art-license.txt).
+The component implements [the versioned WIT](wit/jungle.wit), embeds its artwork, and provides its own 448 × 576 RGBA renderer. The host instantiates seats in separate workers. A separate JavaScript referee owns its official position. The legacy two-piece tablebase belongs to the earlier ruleset. Release checks and browser coverage are recorded in [release validation](docs/release-validation.md). See [art credits](docs/art-license.txt) and the [artwork sources and prompts](art/README.md).

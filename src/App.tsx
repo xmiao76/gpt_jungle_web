@@ -16,9 +16,34 @@ import {
 } from "./game/match";
 import { Runtime, type Choice } from "./game/runtime";
 import { PIECE_NAMES } from "./game/types";
-import { preloadArtwork } from "./assets";
+import {
+  Activity,
+  BookOpen,
+  Download,
+  FolderOpen,
+  History,
+  Pause,
+  Play,
+  Plus,
+  Redo2,
+  RefreshCw,
+  RotateCcw,
+  Trophy,
+  Undo2,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
+import { logo, preloadArtwork } from "./assets";
 import { jungleAudio } from "./audio";
 import meta from "../generated/metadata.json";
+function Brand() {
+  return (
+    <h1 className="brand">
+      <img src={logo} alt="Jungle" />
+      <span>Dou Shou Qi</span>
+    </h1>
+  );
+}
 const title = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const reasons: Record<string, string> = {
   den: "The opposing den was reached.",
@@ -84,44 +109,53 @@ export default function App() {
     started &&
     !setup &&
     !help &&
+    !diagnostics &&
     !paused &&
     state.status === "playing" &&
     (options.auto || options.humanSide !== state.toPlay);
   useEffect(() => {
     if (!runtime || !state || !aiTurn) return;
     let live = true;
-    runtime
-      .move(state, options.difficulty)
-      .then((result) => {
-        if (!live || !result) return;
-        const next = apply(state, result.move);
-        setLine((prev) => [...prev.slice(0, cursor + 1), next]);
-        setCursor(cursor + 1);
-        select(null);
-        setStats({
-          ...result.choice,
-          elapsed: result.elapsed,
-          started: result.started,
-        });
-        jungleAudio.play(
-          next.status !== "playing"
-            ? "win"
-            : state.board[result.move.dst]
-              ? "capture"
-              : "move",
-        );
-      })
-      .catch((e) => {
-        if (live) {
-          setError(String(e));
-          setPaused(true);
-        }
-      });
+    // Let a fast forced reply show its preceding move before the next
+    // request. The search clock starts inside Runtime.move.
+    const timer = window.setTimeout(
+      () => {
+        runtime
+          .move(state, options.difficulty)
+          .then((result) => {
+            if (!live || !result) return;
+            const next = apply(state, result.move);
+            setLine((prev) => [...prev.slice(0, cursor + 1), next]);
+            setCursor(cursor + 1);
+            select(null);
+            setStats({
+              ...result.choice,
+              elapsed: result.elapsed,
+              started: result.started,
+            });
+            jungleAudio.play(
+              next.status !== "playing"
+                ? "win"
+                : state.board[result.move.dst]
+                  ? "capture"
+                  : "move",
+            );
+          })
+          .catch((e) => {
+            if (live) {
+              setError(String(e));
+              setPaused(true);
+            }
+          });
+      },
+      options.auto && cursor ? 180 : 0,
+    );
     return () => {
+      window.clearTimeout(timer);
       live = false;
       runtime.cancel();
     };
-  }, [aiTurn, cursor, options.difficulty, runtime, state]);
+  }, [aiTurn, cursor, options.auto, options.difficulty, runtime, state]);
   useLayoutEffect(() => {
     if (stats)
       performance.measure("jungle.ai." + options.difficulty, {
@@ -132,8 +166,7 @@ export default function App() {
   if (!state || !runtime)
     return (
       <main className="loading-screen">
-        <div className="loading-emblem">鬥</div>
-        <h1>Entering the jungle</h1>
+        <Brand />
         <p>
           {error ||
             (progress < 60
@@ -168,7 +201,8 @@ export default function App() {
     setSetup(false);
     setStarted(true);
     setPaused(false);
-    setFlipped(false);
+    window.scrollTo(0, 0);
+    setFlipped(!o.auto && o.humanSide === "blue");
   };
   const undo = () => {
     stop();
@@ -204,6 +238,23 @@ export default function App() {
           : null,
       );
   };
+  const save = () =>
+    download(
+      JSON.stringify(
+        {
+          schema: "gpt-jungle-save",
+          version: 2,
+          rulesId: meta.rulesId,
+          settings: options,
+          flipped,
+          history: state.history,
+        },
+        null,
+        2,
+      ),
+      "jungle-save.json",
+      "application/json",
+    );
   const last = state.history.at(-1),
     old = cursor > 0 ? line[cursor - 1] : undefined;
   const captured = last && old ? piece(old.board[last.dst]) : null;
@@ -220,21 +271,8 @@ export default function App() {
       onPointerDown={() => jungleAudio.unlock()}
       onKeyDown={() => jungleAudio.unlock()}
     >
-      <header className="app-header">
-        <div className="brand-lockup">
-          <div className="brand-mark">鬥</div>
-          <div>
-            <span className="eyebrow">Dou Shou Qi</span>
-            <h1>Jungle</h1>
-          </div>
-        </div>
-        <span className="runtime-badge">
-          <i className="runtime-light" />
-          {meta.title}
-        </span>
-      </header>
       <main
-        className="game-layout"
+        className={`game-layout ${setup ? "setting-up" : "in-play"}`}
         data-revision={state.rev}
         data-side={state.toPlay}
         data-status={state.status}
@@ -253,6 +291,8 @@ export default function App() {
             selected={selected}
             onSquare={square}
             disabled={
+              setup ||
+              paused ||
               terminal ||
               options.auto ||
               aiTurn ||
@@ -267,171 +307,222 @@ export default function App() {
               note: "",
             }))}
           />
-          <div className="board-meta">
-            <span>{title(state.firstSide)} first</span>
-            <span>{title(options.difficulty)} AI</span>
-            <span>{state.noCapturePlies} quiet plies</span>
-          </div>
         </section>
         <aside
           className="side-panel"
           aria-label="Game controls and information"
         >
-          <section
-            className={"status-card status-card--" + state.toPlay}
-            aria-live="polite"
-          >
-            <i className="status-dot" />
-            <div>
-              <small>
-                {options.auto
-                  ? "AI vs AI"
-                  : "You play " + title(options.humanSide)}
-              </small>
-              <strong>
-                {terminal
-                  ? result
-                  : aiTurn
-                    ? title(state.toPlay) + " is thinking…"
-                    : paused
-                      ? "Game paused"
-                      : title(state.toPlay) + " to move"}
-              </strong>
-              <span>
-                {terminal
-                  ? reasons[state.reason]
-                  : selected !== null
-                    ? selectedMoves.length + " legal destinations"
-                    : "Ply " + state.rev}
-              </span>
+          <Brand />
+          <div className="control-panel">
+            {setup ? (
+              <Setup
+                initial={options}
+                start={start}
+                close={started ? () => setSetup(false) : undefined}
+              />
+            ) : (
+              <>
+                <section
+                  className={"status-card status-card--" + state.toPlay}
+                  aria-live="polite"
+                >
+                  <div className="status-heading">
+                    <span>
+                      {options.auto
+                        ? "AI vs AI"
+                        : "You play " + title(options.humanSide)}
+                    </span>
+                    <span>{title(options.difficulty)} AI</span>
+                  </div>
+                  <h2>
+                    <i
+                      className={
+                        "pip " + state.toPlay + (aiTurn ? " thinking" : "")
+                      }
+                    />
+                    {terminal
+                      ? result
+                      : paused
+                        ? "Game paused"
+                        : title(state.toPlay) +
+                          (aiTurn ? " is thinking…" : " to move")}
+                  </h2>
+                  <p>
+                    {terminal
+                      ? reasons[state.reason]
+                      : paused
+                        ? "Resume to continue the game."
+                        : selected !== null
+                          ? PIECE_NAMES[piece(state.board[selected])!.kind] +
+                            " · " +
+                            selectedMoves.length +
+                            " legal destinations"
+                          : aiTurn
+                            ? "Searching for the best move…"
+                            : "Select an animal to move."}
+                  </p>
+                </section>
+                <div className="toolbar">
+                  <button onClick={undo} disabled={!cursor}>
+                    <Undo2 />
+                    Undo
+                  </button>
+                  <button
+                    disabled={cursor >= line.length - 1}
+                    onClick={() => {
+                      stop();
+                      setCursor(
+                        Math.min(line.length - 1, cursor + lastUndo.current),
+                      );
+                      setPaused(options.auto);
+                    }}
+                  >
+                    <Redo2 />
+                    Redo
+                  </button>
+                  <button onClick={() => setFlipped(!flipped)}>
+                    <RefreshCw />
+                    Flip board
+                  </button>
+                  <button
+                    aria-pressed={paused}
+                    onClick={() => {
+                      runtime.cancel();
+                      setPaused(!paused);
+                      select(null);
+                    }}
+                    disabled={terminal}
+                  >
+                    {paused ? <Play /> : <Pause />}
+                    {paused ? "Resume" : "Pause"}
+                  </button>
+                </div>
+                <section className="history-card">
+                  <div className="section-heading">
+                    <h2>
+                      <History />
+                      Move history
+                    </h2>
+                    <span>
+                      {cursor} {cursor === 1 ? "ply" : "plies"}
+                    </span>
+                  </div>
+                  <ol className="move-history">
+                    {!cursor && <li className="empty-history">No moves yet</li>}
+                    {state.history
+                      .map((m, i) => {
+                        const p = piece(line[i].board[m.src])!,
+                          victim = piece(line[i].board[m.dst]);
+                        return (
+                          <li key={i}>
+                            <span className="history-number">{i + 1}</span>
+                            <i
+                              className={"pip " + p.side}
+                              aria-label={p.side}
+                            />
+                            <strong>{PIECE_NAMES[p.kind]}</strong>
+                            <small>
+                              {m.src} → {m.dst}
+                            </small>
+                            {victim && (
+                              <span className="victim">
+                                × {PIECE_NAMES[victim.kind]}
+                              </span>
+                            )}
+                          </li>
+                        );
+                      })
+                      .reverse()}
+                  </ol>
+                  <div className="counters">
+                    <span>{title(state.firstSide)} first</span>
+                    <span>{state.noCapturePlies} / 100 quiet plies</span>
+                  </div>
+                </section>
+                <div className="game-actions">
+                  <button
+                    className="primary-button"
+                    onClick={() => {
+                      stop();
+                      setSetup(true);
+                      window.scrollTo(0, 0);
+                    }}
+                  >
+                    <Plus />
+                    New game
+                  </button>
+                  <button onClick={() => start(options)}>
+                    <RotateCcw />
+                    Restart
+                  </button>
+                </div>
+                <div className="utilities">
+                  <button onClick={save}>
+                    <Download />
+                    Save
+                  </button>
+                  <button onClick={() => upload.current?.click()}>
+                    <FolderOpen />
+                    Load
+                  </button>
+                  <button onClick={() => setDiagnostics(true)}>
+                    <Activity />
+                    Diagnostics
+                  </button>
+                </div>
+              </>
+            )}
+            <div className="utilities secondary">
+              <button onClick={() => setHelp(true)}>
+                <BookOpen />
+                How to play
+              </button>
+              {setup && (
+                <button onClick={() => upload.current?.click()}>
+                  <FolderOpen />
+                  Load game
+                </button>
+              )}
+              <button
+                aria-pressed={muted}
+                title={muted ? "Unmute" : "Mute"}
+                aria-label={muted ? "Unmute" : "Mute"}
+                onClick={() => {
+                  setMuted(!muted);
+                  jungleAudio.setMuted(!muted);
+                }}
+              >
+                {muted ? <VolumeX /> : <Volume2 />}
+              </button>
             </div>
-          </section>
-          <div className="toolbar">
-            <button
-              onClick={() => {
-                stop();
-                setSetup(true);
-              }}
-            >
-              New game
-            </button>
-            <button onClick={() => start(options)}>Restart</button>
-            <button onClick={undo} disabled={!cursor}>
-              Undo
-            </button>
-            <button
-              disabled={cursor >= line.length - 1}
-              onClick={() => {
-                stop();
-                setCursor(Math.min(line.length - 1, cursor + lastUndo.current));
-                setPaused(options.auto);
-              }}
-            >
-              Redo
-            </button>
-            <button onClick={() => setFlipped(!flipped)}>Flip board</button>
-            <button
-              onClick={() =>
-                download(
-                  JSON.stringify(
-                    {
-                      schema: "gpt-jungle-save",
-                      version: 2,
-                      rulesId: meta.rulesId,
-                      settings: options,
-                      flipped,
-                      history: state.history,
-                    },
-                    null,
-                    2,
-                  ),
-                  "jungle-save.json",
-                  "application/json",
-                )
-              }
-            >
-              Save
-            </button>
-            <button onClick={() => upload.current?.click()}>Load</button>
-            <button
-              aria-pressed={paused}
-              onClick={() => {
-                runtime.cancel();
-                setPaused(!paused);
-              }}
-              disabled={terminal}
-            >
-              {paused ? "Resume" : "Pause"}
-            </button>
-            <button
-              aria-pressed={muted}
-              onClick={() => {
-                setMuted(!muted);
-                jungleAudio.setMuted(!muted);
-              }}
-            >
-              {muted ? "Unmute" : "Mute"}
-            </button>
-            <button onClick={() => setHelp(true)}>How to play</button>
-            <button
-              aria-pressed={diagnostics}
-              onClick={() => setDiagnostics(!diagnostics)}
-            >
-              Diagnostics
-            </button>
           </div>
-          {diagnostics && (
-            <section className="info-card">
-              <h2>Engine</h2>
-              <p>
-                {meta.runtime} · {runtime.mode} · revision {state.rev}
-              </p>
-              {stats && (
-                <p>
-                  Depth {stats.depth} · {stats.nodes.toLocaleString()} nodes ·{" "}
-                  {stats.elapsed.toFixed(1)} ms
-                </p>
-              )}
-            </section>
-          )}
-          <section className="info-card history-card">
-            <div className="section-heading">
-              <h2>Move history</h2>
-              <span>{cursor} plies</span>
-            </div>
-            <ol className="move-history">
-              {!cursor && (
-                <li className="empty-history">The jungle is quiet.</li>
-              )}
-              {state.history
-                .map((m, i) => {
-                  const p = piece(line[i].board[m.src])!,
-                    victim = piece(line[i].board[m.dst]);
-                  return (
-                    <li key={i}>
-                      <span
-                        className={"history-number history-number--" + p.side}
-                      >
-                        {i + 1}
-                      </span>
-                      <span>
-                        <strong>{PIECE_NAMES[p.kind]}</strong>
-                        <small>
-                          {m.src} → {m.dst}
-                          {victim && " · captured " + PIECE_NAMES[victim.kind]}
-                        </small>
-                      </span>
-                    </li>
-                  );
-                })
-                .reverse()}
-            </ol>
-          </section>
-          <section className="info-card">
-            <ReleaseInfo />
-          </section>
+          {setup && <ReleaseInfo />}
         </aside>
       </main>
+      {diagnostics && (
+        <Modal title="Engine" onClose={() => setDiagnostics(false)}>
+          <div className="metrics">
+            <strong>
+              {meta.title} · {meta.engineVersion}
+            </strong>
+            <p>
+              {meta.runtime} · {runtime.mode}
+            </p>
+            <p>
+              {title(options.difficulty)} · Revision {state.rev}
+            </p>
+            {stats ? (
+              <p>
+                Depth {stats.depth} · {stats.nodes.toLocaleString()} nodes ·{" "}
+                {stats.elapsed.toFixed(1)} ms
+              </p>
+            ) : (
+              <p>Search statistics appear after the AI moves.</p>
+            )}
+          </div>
+          <ReleaseInfo />
+        </Modal>
+      )}
       <input
         type="file"
         accept=".json,application/json"
@@ -451,27 +542,29 @@ export default function App() {
             setPaused(data.options.auto);
             setSetup(false);
             setStarted(true);
+            window.scrollTo(0, 0);
           } catch (err) {
             setError(String(err));
           }
         }}
       />
-      {setup && !help && (
-        <Setup
-          initial={options}
-          close={started ? () => setSetup(false) : undefined}
-          start={start}
-          help={() => setHelp(true)}
-        />
-      )}
       {help && <HowToPlay onClose={() => setHelp(false)} />}
       {terminal && !review && !setup && !help && (
-        <Modal title={result}>
+        <Modal title={result} onClose={() => setReview(true)}>
           <div className="result-content">
-            <div className="result-orb">✦</div>
+            <Trophy className="trophy" />
+            <strong>
+              {cursor} plies · {title(options.difficulty)} AI
+            </strong>
             <p>{reasons[state.reason]}</p>
             <div className="modal-actions">
-              <button className="primary-button" onClick={() => setSetup(true)}>
+              <button
+                className="primary-button"
+                onClick={() => {
+                  setSetup(true);
+                  window.scrollTo(0, 0);
+                }}
+              >
                 New game
               </button>
               <button
