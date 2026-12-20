@@ -1,17 +1,18 @@
 //! Deterministic evaluation implementations.
 
 use jungle_core::{
-    BOARD_SIZE, PieceKind, Position, Side, WATER_MASK, neighbors, opponent_den, own_den,
-    river_jumps, trap_owner,
+    BLUE_TRAPS, BOARD_SIZE, Piece, PieceKind, Position, RED_TRAPS, Side, WATER_MASK, neighbors,
+    opponent_den, river_jumps, trap_owner,
 };
 use thiserror::Error;
 
-const PIECE_VALUES: [i32; 9] = [0, 145, 235, 320, 405, 510, 755, 825, 900];
+// A surviving rat restricts the elephant even from the river. The high
+// mobility of a lion makes it particularly valuable on the two long banks.
+pub(super) const PIECE_VALUES: [i32; 9] = [0, 380, 255, 310, 370, 465, 660, 920, 1090];
 
 pub trait Evaluator: Send + Sync {
     /// Return a score from the side-to-move's perspective.
     fn evaluate(&self, position: &Position) -> i32;
-
     fn id(&self) -> &'static str;
 }
 
@@ -20,147 +21,127 @@ pub struct ClassicalEvaluator;
 
 impl Evaluator for ClassicalEvaluator {
     fn evaluate(&self, position: &Position) -> i32 {
-        let absolute = evaluate_absolute(position);
-        if position.side_to_move() == Side::Blue {
-            absolute
-        } else {
-            -absolute
-        }
+        let us = position.side_to_move();
+        let phase = 16 - position.all_occupancy().count_ones() as i32;
+        let rats = position.piece_bitboard(Piece::new(us, PieceKind::Rat))
+            | position.piece_bitboard(Piece::new(us.opponent(), PieceKind::Rat));
+        let score = evaluate_side(position, us, rats, phase)
+            - evaluate_side(position, us.opponent(), rats, phase);
+        (score + 10).clamp(-45_000, 45_000)
     }
 
     fn id(&self) -> &'static str {
-        "classical-v4"
+        "classical-v5"
     }
 }
 
-fn evaluate_absolute(position: &Position) -> i32 {
-    let mut scores = [0_i32; 2];
-    let mut closest = [24_u8; 2];
-    let total_pieces = position.piece_count(Side::Blue) + position.piece_count(Side::Red);
-    let phase = 16_i32.saturating_sub(total_pieces as i32);
-    let rat_mask = position.piece_bitboard(jungle_core::Piece::new(Side::Blue, PieceKind::Rat))
-        | position.piece_bitboard(jungle_core::Piece::new(Side::Red, PieceKind::Rat));
-    let elephants = [
-        position.piece_bitboard(jungle_core::Piece::new(Side::Blue, PieceKind::Elephant)) != 0,
-        position.piece_bitboard(jungle_core::Piece::new(Side::Red, PieceKind::Elephant)) != 0,
-    ];
-
-    for square in 0..BOARD_SIZE as u8 {
-        let Some(piece) = position.piece_at(square) else {
-            continue;
-        };
-        let side = piece.side();
-        let side_index = side.index();
+// All three entrances are traps. An adjacent home piece of *any* rank can
+// guard one. Two well placed sentries can cover the entire den.
+fn evaluate_side(position: &Position, side: Side, rats: u64, phase: i32) -> i32 {
+    let ours = position.occupancy(side);
+    let theirs = position.occupancy(side.opponent());
+    let target = opponent_den(side);
+    let mut score = 0;
+    let mut closest = 12;
+    let mut attackers = 0;
+    let mut remaining = ours;
+    let mut attacked = 0;
+    while remaining != 0 {
+        let square = remaining.trailing_zeros() as u8;
+        remaining &= remaining - 1;
+        let piece = position.piece_at(square).unwrap();
         let kind = piece.kind();
-        let kind_index = kind.rank() as usize;
-
-        let mut material = PIECE_VALUES[kind_index];
+        let rank = kind.rank() as usize;
+        let distance = i32::from(manhattan(square, target));
+        closest = closest.min(distance);
+        score += PIECE_VALUES[rank];
+        let file = (square % 7).abs_diff(3);
+        let advance = 8 - i32::from((square / 7).abs_diff(target / 7));
+        let mobile = rank >= 6;
+        score += advance * if mobile { 19 } else { 8 } + (3 - i32::from(file)) * 9;
+        if distance <= 4 {
+            attackers += 1;
+            score += (5 - distance) * (24 + 3 * phase + if mobile { 21 } else { 0 });
+        }
         if trap_owner(square) == Some(side.opponent()) {
-            material /= 3;
-            scores[side_index] += 310;
-        } else if trap_owner(square) == Some(side) {
-            scores[side_index] += 55;
+            // Threats with a forced answer are resolved in quiescence.
+            score += 240;
         }
-        scores[side_index] += material;
-
-        let distance = manhattan(square, opponent_den(side));
-        closest[side_index] = closest[side_index].min(distance);
-        scores[side_index] += (18 - i32::from(distance)) * 15;
-        if distance <= 3 {
-            scores[side_index] += (4 - i32::from(distance)) * (250 + phase * 22);
-        }
-
-        let home_distance = manhattan(square, own_den(side));
-        if home_distance <= 2 {
-            scores[side_index] += (3 - i32::from(home_distance)) * 65;
-        }
-
-        if kind == PieceKind::Rat {
-            if WATER_MASK & (1_u64 << square) != 0 {
-                scores[side_index] += 130;
+        match kind {
+            PieceKind::Rat => {
+                if position.piece_bitboard(Piece::new(side.opponent(), PieceKind::Elephant)) != 0 {
+                    score += 225;
+                }
+                if WATER_MASK & (1 << square) != 0 {
+                    score += 36;
+                }
             }
-            if elephants[side.opponent().index()] {
-                scores[side_index] += 75;
-            }
-        } else if matches!(kind, PieceKind::Tiger | PieceKind::Lion) {
-            if (2..=6).contains(&(square / 7)) {
-                scores[side_index] += 55;
-            }
-            let open_lanes = river_jumps(square)
-                .iter()
-                .filter(|jump| jump.allowed_for(kind) && jump.path_mask & rat_mask == 0)
-                .count() as i32;
-            scores[side_index] += open_lanes * 8;
+            PieceKind::Elephant if rats & theirs == 0 => score += 210,
+            _ => {}
         }
-    }
 
-    let blue_moves = position.legal_moves_for(Side::Blue);
-    let red_moves = position.legal_moves_for(Side::Red);
-    let moves = [&blue_moves, &red_moves];
-    let defended = [
-        defended_mask(position, Side::Blue, rat_mask),
-        defended_mask(position, Side::Red, rat_mask),
-    ];
-    for side in [Side::Blue, Side::Red] {
-        let us = side.index();
-        scores[us] += moves[us].len() as i32 * (7 + phase / 3);
-        scores[us] += (14 - i32::from(closest[us])) * (18 + phase * 4);
-        for movement in moves[us] {
-            if let Some(victim) = movement.captured() {
-                let bit = 1_u64 << movement.destination();
-                let divisor = if defended[side.opponent().index()] & bit != 0 {
-                    12
-                } else {
-                    4
-                };
-                scores[us] += PIECE_VALUES[victim.kind().rank() as usize] / divisor;
-            }
-        }
-        let enemy_close = closest[side.opponent().index()];
-        if enemy_close <= 3 {
-            scores[us] -= (4 - i32::from(enemy_close)) * (300 + phase * 25);
-        }
-    }
-
-    let tempo = if position.side_to_move() == Side::Blue {
-        12
-    } else {
-        -12
-    };
-    (scores[0] - scores[1] + tempo).clamp(-45_000, 45_000)
-}
-
-fn defended_mask(position: &Position, side: Side, rat_mask: u64) -> u64 {
-    let mut defended = 0_u64;
-    for square in 0..BOARD_SIZE as u8 {
-        let Some(piece) = position
-            .piece_at(square)
-            .filter(|piece| piece.side() == side)
-        else {
-            continue;
-        };
-        for adjacent in neighbors(square).iter() {
-            if position
-                .piece_at(*adjacent)
-                .is_some_and(|target| target.side() == side)
+        // Count reachable squares, jumps, and actual threats in one walk.
+        // The capture test includes the shoreline, rank and trap exceptions.
+        let mut visit = |dst: u8, jump: bool| {
+            let bit = 1u64 << dst;
+            if theirs & bit != 0 {
+                if attacked & bit == 0 && position.can_capture(square, dst) {
+                    let victim = position.piece_at(dst).unwrap();
+                    attacked |= bit;
+                    let value = PIECE_VALUES[victim.kind().rank() as usize];
+                    let mutual = position.can_capture(dst, square)
+                        && (!jump || matches!(victim.kind(), PieceKind::Lion | PieceKind::Tiger));
+                    score += if mutual { 12 } else { value / 7 + 16 };
+                }
+            } else if ours & bit == 0
+                && dst != jungle_core::own_den(side)
+                && (kind == PieceKind::Rat || WATER_MASK & bit == 0)
             {
-                defended |= 1_u64 << *adjacent;
+                score += if jump { 19 } else { 6 };
             }
+        };
+        for &dst in neighbors(square).as_slice() {
+            visit(dst, false);
         }
-        if matches!(piece.kind(), PieceKind::Tiger | PieceKind::Lion) {
-            for jump in river_jumps(square).iter() {
-                if jump.allowed_for(piece.kind())
-                    && jump.path_mask & rat_mask == 0
-                    && position
-                        .piece_at(jump.destination)
-                        .is_some_and(|target| target.side() == side)
-                {
-                    defended |= 1_u64 << jump.destination;
+        if matches!(kind, PieceKind::Lion | PieceKind::Tiger) {
+            for jump in river_jumps(square).as_slice() {
+                if jump.allowed_for(kind) && jump.path_mask & rats == 0 {
+                    visit(jump.destination, true);
                 }
             }
         }
     }
-    defended
+    let traps = if side == Side::Red {
+        BLUE_TRAPS
+    } else {
+        RED_TRAPS
+    };
+    for trap in traps {
+        let mut guards = 0;
+        let mut poised = false;
+        for &sq in neighbors(trap).as_slice() {
+            let bit = 1 << sq;
+            guards += i32::from(theirs & bit != 0);
+            poised |= ours & bit != 0;
+        }
+        if guards == 0 {
+            score += 36;
+            if poised {
+                score += if side == position.side_to_move() {
+                    630
+                } else {
+                    280
+                };
+            } else if closest <= 3 {
+                score += 68;
+            }
+        }
+    }
+    score += (12 - closest) * (19 + 5 * phase);
+    if closest <= 4 {
+        score += (5 - closest) * (67 + 8 * phase) + (attackers - 1) * 85;
+    }
+    score
 }
 
 #[inline]
@@ -308,12 +289,23 @@ mod tests {
     }
 
     #[test]
-    fn classical_material_scale_preserves_the_promoted_reference_weights() {
-        assert_eq!(PIECE_VALUES, [0, 145, 235, 320, 405, 510, 755, 825, 900]);
+    fn two_sentries_cover_the_three_den_entrances() {
+        let p = |sq| {
+            Position::from_piece_placements_checked(
+                &[
+                    (17, Piece::new(Side::Red, PieceKind::Lion)),
+                    (sq, Piece::new(Side::Blue, PieceKind::Dog)),
+                    (5, Piece::new(Side::Blue, PieceKind::Cat)),
+                ],
+                Side::Red,
+            )
+            .unwrap()
+        };
+        assert!(ClassicalEvaluator.evaluate(&p(1)) > ClassicalEvaluator.evaluate(&p(9)) + 300);
     }
 
     #[test]
-    fn classical_fixture_matches_the_promoted_reference_evaluator() {
+    fn rat_capturing_an_elephant_wins_material_even_if_recaptured() {
         let mut session = Session::new();
         for (origin, destination) in [
             (48, 41),
@@ -329,7 +321,7 @@ mod tests {
         ] {
             session.apply_coordinates(origin, destination).unwrap();
         }
-        assert_eq!(ClassicalEvaluator.evaluate(session.position()), -683);
+        assert!(ClassicalEvaluator.evaluate(session.position()) < -250);
     }
 
     #[test]

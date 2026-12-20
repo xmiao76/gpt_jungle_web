@@ -152,11 +152,16 @@ pub fn choose(
         return Ok(choice);
     }
     let pos = state.position()?;
-    let config = match level {
+    let mut config = match level {
         "easy" => SearchConfig::easy(),
         "medium" => SearchConfig::medium(),
         _ => SearchConfig::hard(),
     };
+    // Each request has a fresh table. Small budgets cannot fill a 16 MiB table.
+    if let Some(limit) = limits.node_limit {
+        let bytes = limit.min(1 << 20) as usize * 32;
+        config.transposition_bytes = config.transposition_bytes.min(bytes.max(1 << 16));
+    }
     let mut engine = SearchEngine::new(config);
     engine.configure_lane(seed % 4);
     let result = engine

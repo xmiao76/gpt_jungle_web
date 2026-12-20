@@ -2,7 +2,10 @@
 
 use std::sync::Arc;
 
-use jungle_core::{Move, Outcome, Position, Side, WinReason, opponent_den, own_den, trap_owner};
+use jungle_core::{
+    BLUE_TRAP_MASK, Move, Outcome, Position, RED_TRAP_MASK, Side, WinReason, neighbors,
+    opponent_den, trap_owner,
+};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -21,7 +24,7 @@ const TABLEBASE_SCORE: i32 = 98_000;
 const MAX_PLY: usize = MAX_SEARCH_DEPTH as usize + 24;
 const COUNTERMOVE_SLOTS: usize = 4_096;
 const HISTORY_MAX: i32 = 32_000;
-const PIECE_VALUES: [i32; 9] = [0, 165, 250, 335, 420, 535, 790, 860, 930];
+use crate::evaluator::PIECE_VALUES;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -47,8 +50,8 @@ impl SearchConfig {
     pub const fn medium() -> Self {
         Self {
             transposition_bytes: 4 << 20,
-            aspiration_window: 176,
-            quiescence_depth: 2,
+            aspiration_window: 128,
+            quiescence_depth: 4,
             time_check_interval: 48,
         }
     }
@@ -57,8 +60,8 @@ impl SearchConfig {
     pub const fn hard() -> Self {
         Self {
             transposition_bytes: 16 << 20,
-            aspiration_window: 160,
-            quiescence_depth: 2,
+            aspiration_window: 112,
+            quiescence_depth: 5,
             time_check_interval: 32,
         }
     }
@@ -880,54 +883,56 @@ impl<'a> SearchSession<'a> {
         previous_move: Option<Move>,
         legal_moves: &jungle_core::MoveList,
     ) -> Result<NodeValue, Stop> {
-        self.diagnostics.evaluations += 1;
-        let under_den_threat = has_immediate_den_threat(board);
-        let stand_pat = self.evaluator.evaluate(board);
-        if !under_den_threat {
-            if stand_pat >= beta {
+        let us = board.side_to_move();
+        // A den is never occupied in a live game. Any invader on one of
+        // its three traps can step straight in, even at the horizon.
+        if invaders(board, us) != 0 {
+            return Ok(NodeValue::independent(MATE_SCORE - ply as i32 - 1));
+        }
+        let threats = invaders(board, us.opponent());
+        if threats == 0 {
+            self.diagnostics.evaluations += 1;
+            let stand_pat = self.evaluator.evaluate(board);
+            if stand_pat >= beta || remaining == 0 {
                 return Ok(NodeValue::independent(stand_pat));
             }
             alpha = alpha.max(stand_pat);
         }
-        if remaining == 0 {
-            return Ok(NodeValue::independent(if under_den_threat {
-                stand_pat
-            } else {
-                alpha
-            }));
-        }
-
-        let mut tactical: Vec<Move> = if under_den_threat {
-            let mut defenses = Vec::new();
-            for &movement in legal_moves {
-                self.enter_node(ply + 1, true)?;
-                if defends_den(board, movement) {
-                    defenses.push(movement);
+        // On defense we cannot stand pat. Quiet replies normally lose
+        // immediately, except that a draw can end the game first. Search
+        // those replies through the normal, node-counted entry point.
+        let mut tactical = Vec::new();
+        for &m in legal_moves {
+            let dst = m.destination();
+            if threats != 0 {
+                if threats == 1 << dst || (m.captured().is_none() && board.quiet_plies() >= 7) {
+                    tactical.push(m);
                 }
+            } else if m.captured().is_some()
+                || (is_den_pressure(m)
+                    && !neighbors(dst)
+                        .iter()
+                        .any(|&sq| board.occupancy(us.opponent()) & (1 << sq) != 0))
+            {
+                tactical.push(m);
             }
-            defenses
-        } else {
-            let target_den = opponent_den(board.side_to_move());
-            legal_moves
-                .iter()
-                .copied()
-                .filter(|movement| {
-                    movement.captured().is_some() || movement.destination() == target_den
-                })
-                .collect()
-        };
-        if under_den_threat && tactical.is_empty() {
-            return Ok(NodeValue::independent(
-                -MATE_SCORE + i32::try_from(ply).unwrap_or(999).min(999),
-            ));
+        }
+        if threats != 0 && tactical.is_empty() {
+            return Ok(NodeValue::independent(-MATE_SCORE + ply as i32 + 2));
         }
         self.order_moves(&mut tactical, None, ply, previous_move);
         let mut best = alpha;
         let mut history_dependent = false;
         for movement in tactical {
             let undo = board.make_move_unchecked(movement);
-            let child =
-                self.quiescence(board, -beta, -best, ply + 1, remaining - 1, Some(movement));
+            let child = self.quiescence(
+                board,
+                -beta,
+                -best,
+                ply + 1,
+                remaining.saturating_sub(1),
+                Some(movement),
+            );
             board.unmake_move(movement, undo);
             let child = child?;
             let score = -child.score;
@@ -961,13 +966,27 @@ impl<'a> SearchSession<'a> {
         let counter = previous_move
             .map(countermove_index)
             .map_or(0, |index| self.countermoves[index]);
-        moves.sort_unstable_by(|left, right| {
-            let left_score = self.move_order_score(*left, table_move, ply, counter);
-            let right_score = self.move_order_score(*right, table_move, ply, counter);
-            right_score
-                .cmp(&left_score)
-                .then_with(|| self.tie_key(*left).cmp(&self.tie_key(*right)))
-        });
+        if moves.len() < 2 {
+            return;
+        }
+        // Score each move once. Most positions have 10-25 moves and the
+        // principal variation is usually already near the front.
+        let mut keys = [(0, 0); jungle_core::MoveList::CAPACITY];
+        for i in 0..moves.len() {
+            let m = moves[i];
+            let key = (
+                -self.move_order_score(m, table_move, ply, counter),
+                self.tie_key(m),
+            );
+            let mut j = i;
+            while j > 0 && key < keys[j - 1] {
+                keys[j] = keys[j - 1];
+                moves[j] = moves[j - 1];
+                j -= 1;
+            }
+            moves[j] = m;
+            keys[j] = key;
+        }
     }
 
     fn move_order_score(
@@ -988,11 +1007,11 @@ impl<'a> SearchSession<'a> {
             let attacker_value = PIECE_VALUES[movement.piece().kind().rank() as usize];
             return 200_000 + victim_value * 32 - attacker_value;
         }
-        let mut score =
-            (18 - i32::from(manhattan(
-                movement.destination(),
-                opponent_den(movement.piece().side()),
-            ))) * 100;
+        let den = opponent_den(movement.piece().side());
+        let dist = i32::from(manhattan(movement.destination(), den));
+        let gain = i32::from(manhattan(movement.origin(), den)) - dist;
+        let rank = i32::from(movement.piece().kind().rank());
+        let mut score = (12 - dist) * 60 + gain * (300 + rank * 65);
         if trap_owner(movement.destination()) == Some(movement.piece().side().opponent()) {
             score += 18_000;
         }
@@ -1134,14 +1153,14 @@ fn countermove_index(movement: Move) -> usize {
 }
 
 fn lmr_reduction(depth: i16, move_index: usize, quiet: bool, pv_node: bool, extended: bool) -> u8 {
-    if depth < 4 || move_index < 5 || !quiet || extended {
+    if depth < 3 || move_index < 3 || (pv_node && move_index < 5) || !quiet || extended {
         return 0;
     }
     let mut reduction = 1;
-    if depth >= 8 && move_index >= 10 {
+    if depth >= 5 && move_index >= 8 {
         reduction += 1;
     }
-    if !pv_node && depth >= 12 && move_index >= 16 {
+    if !pv_node && depth >= 7 && move_index >= 14 {
         reduction += 1;
     }
     reduction
@@ -1152,24 +1171,13 @@ fn is_den_pressure(movement: Move) -> bool {
         || trap_owner(movement.destination()) == Some(movement.piece().side().opponent())
 }
 
-fn has_immediate_den_threat(position: &Position) -> bool {
-    let den = own_den(position.side_to_move());
-    position
-        .legal_moves_for(position.side_to_move().opponent())
-        .iter()
-        .any(|movement| movement.destination() == den)
-}
-
-fn defends_den(position: &mut Position, movement: Move) -> bool {
-    let mover = position.side_to_move();
-    let undo = position.make_move_unchecked(movement);
-    let defended = position.outcome().is_over()
-        || !position
-            .legal_moves()
-            .iter()
-            .any(|reply| reply.destination() == own_den(mover));
-    position.unmake_move(movement, undo);
-    defended
+fn invaders(position: &Position, side: Side) -> u64 {
+    position.occupancy(side)
+        & if side == Side::Red {
+            BLUE_TRAP_MASK
+        } else {
+            RED_TRAP_MASK
+        }
 }
 
 fn manhattan(first: u8, second: u8) -> u8 {
